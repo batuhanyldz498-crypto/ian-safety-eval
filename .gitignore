@@ -1,0 +1,32 @@
+# Python & build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+.venv/
+venv/
+
+# Bring-Your-Own-Data (BYOD): never commit raw CBCT scans, clinical data, or model weights
+data/
+runs/
+weights/
+predictions/
+*.nii
+*.nii.gz
+*.mha
+*.mhd
+*.raw
+*.dcm
+*.nrrd
+*.zip
+*.tar.gz
+*.pth
+*.pt
+*.ckpt
+*.private.json
+*.png
+*.jpg
+*.jpeg
