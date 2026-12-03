@@ -25,6 +25,7 @@ def _make_curved_mandible_phantom(
     spacing_mm: Tuple[float, float, float] = (0.5, 0.5, 0.5),
     shape_zyx: Tuple[int, int, int] = (72, 130, 120),
     canal_radius_mm: float = 1.6,
+    pred_canal_radius_mm: float | None = None,
     pred_z_shift_fn: Callable[[float], float] | None = None,
     dropout_y_range_mm: Tuple[float, float] | None = None,
     missing_tooth_y_range_mm: Tuple[float, float] | None = None,
@@ -60,8 +61,9 @@ def _make_curved_mandible_phantom(
         shifts = np.array([pred_z_shift_fn(float(yv)) for yv in y_1d], dtype=np.float64)[None, :, None]
         cz_pr_mm = cz_gt_mm + shifts
 
+    pr_radius = canal_radius_mm if pred_canal_radius_mm is None else float(pred_canal_radius_mm)
     dist_pr = np.sqrt((zz - cz_pr_mm) ** 2 + (xx - cx_mm) ** 2)
-    pred_canal = in_y & (dist_pr <= canal_radius_mm)
+    pred_canal = in_y & (dist_pr <= pr_radius)
     if dropout_y_range_mm is not None:
         lo, hi = dropout_y_range_mm
         pred_canal = pred_canal & (~((yy >= lo) & (yy <= hi)))
@@ -264,4 +266,60 @@ def test_cli_parser_and_cohort_summary():
     assert w["n_canals"] == 2
     assert w["worst_max"] == pytest.approx(2.3)
     assert w["frac_ge_2_0mm_pct"] == pytest.approx(50.0)
+
+
+def test_lumen_thinning_vs_spatial_shift_and_body_ramus_metrics():
+    """Distinguish symmetric lumen thinning from downward displacement and verify body/ramus breakdown."""
+    from ian_safety.cli import summarize_cohort
+
+    spacing = (0.25, 0.5, 0.5)
+    shape = (144, 130, 120)
+
+    # Case A: Pure thinner lumen (GT radius 2.0 mm vs Pred radius 1.2 mm, zero center shift)
+    ph_thin = _make_curved_mandible_phantom(
+        spacing_mm=spacing,
+        shape_zyx=shape,
+        canal_radius_mm=2.0,
+        pred_canal_radius_mm=1.2,
+    )
+    sum_thin, _ = evaluate_single_canal(
+        gt_canal=ph_thin["gt_canal"],
+        pred_canal=ph_thin["pred_canal"],
+        spacing_mm=spacing,
+        mandible_mask=ph_thin["mandible"],
+        lower_teeth_mask=ph_thin["lower_teeth"],
+    )
+    assert sum_thin["body_n_stations"] > 0
+    assert sum_thin["ramus_n_stations"] == 0
+    assert sum_thin["body_signed_sup_mean_mm"] == pytest.approx(-0.8, abs=0.25)
+    assert sum_thin["body_signed_inf_mean_mm"] == pytest.approx(0.8, abs=0.25)
+    assert sum_thin["body_canal_height_bias_mean_mm"] == pytest.approx(-1.6, abs=0.30)
+    assert abs(sum_thin["body_center_z_shift_mean_mm"]) <= 0.25
+
+    # Case B: Pure downward shift (-1.0 mm, identical radius 1.6 mm)
+    ph_shift = _make_curved_mandible_phantom(
+        spacing_mm=spacing,
+        shape_zyx=shape,
+        canal_radius_mm=1.6,
+        pred_z_shift_fn=lambda y: -1.0,
+    )
+    sum_shift, _ = evaluate_single_canal(
+        gt_canal=ph_shift["gt_canal"],
+        pred_canal=ph_shift["pred_canal"],
+        spacing_mm=spacing,
+        mandible_mask=ph_shift["mandible"],
+        lower_teeth_mask=ph_shift["lower_teeth"],
+    )
+    assert sum_shift["body_signed_sup_mean_mm"] == pytest.approx(-1.0, abs=0.25)
+    assert sum_shift["body_signed_inf_mean_mm"] == pytest.approx(-1.0, abs=0.25)
+    assert abs(sum_shift["body_canal_height_bias_mean_mm"]) <= 0.25
+    assert sum_shift["body_center_z_shift_mean_mm"] == pytest.approx(-1.0, abs=0.25)
+
+    # Verify summarize_cohort surfaces the new body_* decomposition metrics
+    cohort_df = summarize_cohort([sum_thin, sum_shift])
+    metrics_present = set(cohort_df["metric"])
+    assert "body_canal_height_bias_mean_mm" in metrics_present
+    assert "body_center_z_shift_mean_mm" in metrics_present
+    assert "body_unsafe_sup_p95_mm" in metrics_present
+
 

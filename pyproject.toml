@@ -32,12 +32,17 @@ dependencies = [
 nifti = [
     "nibabel>=5.1",
 ]
+toothfairy = [
+    "nibabel>=5.1",
+    "SimpleITK>=2.3",
+]
 dev = [
     "pytest>=7.4",
     "ruff>=0.5",
 ]
 all = [
     "nibabel>=5.1",
+    "SimpleITK>=2.3",
     "pytest>=7.4",
     "ruff>=0.5",
 ]

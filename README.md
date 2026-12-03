@@ -32,7 +32,8 @@ Every scan is canonicalized to RAS+ and evaluated in **true physical millimeters
 
 ## Staged Benchmark Plan
 
-- **Stage 1 (Zero-Shot Public SOTA Audit):** Audit open-source `DentalSegmentator v100` (Zenodo `10829675`, `nnU-Net v2`) on `DentVoxel` (`100` CBCT scans, `0.3 mm` isotropic, labels `35/36` mandibular canals + `2` mandible + `3..34` FDI teeth) using [`notebooks/01_stage1_dentalsegmentator_dentvoxel_audit.ipynb`](notebooks/01_stage1_dentalsegmentator_dentvoxel_audit.ipynb).
+- **Stage 1A (DentVoxel Circularity & Human-Edit Audit — Complete, 100 Scans / 200 Canals):** Audited `DentalSegmentator v100` (Zenodo `10829675`, `nnU-Net v2`) on `DentVoxel` (`0.3 mm` isotropic) via [`notebooks/01_stage1_dentalsegmentator_dentvoxel_audit.ipynb`](notebooks/01_stage1_dentalsegmentator_dentvoxel_audit.ipynb). Whole-canal Dice (`94.29 ± 7.27%`, median & P90 HD95 = `0.300 mm` = 1 voxel) exceeded mandible Dice (`84.98–90.92%`), proving DentVoxel canals were pre-labeled with DentalSegmentator; even so, `ian-safety-eval` caught `1/200` total drop-out (`35.0 mm` max contiguous drop-out, `6.00%` `≥ 2.0 mm`), `3.02%` (`6/199`) canals with `≥ 2.0 mm` unsafe roof error (max `4.25 mm`), and up to `45.45–81.82%` worst-10mm-window plan flips (e.g., `case_042 R` at `89.23%` Dice with `2.00 mm` unsafe roof error).
+- **Stage 1B (Circularity-Free Zero-Shot External Audit — Ready):** Audit `DentalSegmentator v100` on independently annotated `ToothFairy3` (`.nii.gz`) / `ToothFairy2` (`.mha`) using [`notebooks/02_stage1b_dentalsegmentator_toothfairy_audit.ipynb`](notebooks/02_stage1b_dentalsegmentator_toothfairy_audit.ipynb) (`ian-safety audit-toothfairy`).
 - **Stage 2 (Cross-Scanner Study):** Train controlled 3D models (`ToothFairy2/3` ↔ `DentVoxel`) comparing Dice+CE vs. topology/superior-weighted loss and evaluating whether local uncertainty (TTA / ensemble variance) reliably flags worst-case local implant-site failures.
 - **Stage 3 (Multi-Clinician Clinical Calibration):** Evaluate against multi-reader clinician tracings on external multi-scanner clinical CBCT cohorts to benchmark model worst-case local error directly against inter-clinician disagreement.
 
@@ -43,13 +44,20 @@ Every scan is canonicalized to RAS+ and evaluated in **true physical millimeters
 ## Quickstart
 
 ```bash
-pip install -e ".[dev,nifti]"
+pip install -e ".[toothfairy,dev]"
 pytest -v
 
-# Audit a folder of predicted NIfTI masks against DentVoxel ground truth
+# Audit predicted NIfTI masks against DentVoxel ground truth
 ian-safety audit-dentvoxel \
   --dentvoxel-dir data/DentVoxel.zip \
   --pred-dir predictions/dentalsegmentator_v100 \
   --pred-canal-labels 5 \
-  --out-dir runs/stage1_dentalsegmentator
+  --out-dir runs/stage1a_dentvoxel
+
+# Audit predicted masks against ToothFairy2 (.mha) or ToothFairy3 (.nii.gz) ground truth
+ian-safety audit-toothfairy \
+  --toothfairy-dir data/ToothFairy3.zip \
+  --pred-dir predictions/dentalsegmentator_v100_tf3 \
+  --pred-canal-labels 5 \
+  --out-dir runs/stage1b_toothfairy3
 ```

@@ -81,12 +81,17 @@ def compute_global_3d_metrics(
     }
 
 
-def _roof_v_mm(mask_2d: np.ndarray, u_coords: np.ndarray, v_coords: np.ndarray, u_corridor_mm: float) -> float:
-    """Compute the superior-most canal roof height (98th percentile of foreground v_mm inside |u| <= corridor)."""
+def _clean_corridor_v_coords(
+    mask_2d: np.ndarray,
+    u_coords: np.ndarray,
+    v_coords: np.ndarray,
+    u_corridor_mm: float,
+) -> np.ndarray:
+    """Return physical v_mm coordinates of foreground pixels inside |u| <= u_corridor_mm after speckle cleanup."""
     u_ok = np.abs(u_coords) <= u_corridor_mm
     sub = mask_2d[:, u_ok]
     if not np.any(sub):
-        return float("nan")
+        return np.empty(0, dtype=np.float64)
     # Remove single-pixel speckles if a larger component exists
     labeled, n = label(sub)
     if n > 1:
@@ -100,8 +105,24 @@ def _roof_v_mm(mask_2d: np.ndarray, u_coords: np.ndarray, v_coords: np.ndarray, 
         sub = keep[labeled]
     v_idx, _ = np.where(sub)
     if len(v_idx) == 0:
+        return np.empty(0, dtype=np.float64)
+    return v_coords[v_idx]
+
+
+def _roof_v_mm(mask_2d: np.ndarray, u_coords: np.ndarray, v_coords: np.ndarray, u_corridor_mm: float) -> float:
+    """Compute the superior-most canal roof height (98th percentile of foreground v_mm inside |u| <= corridor)."""
+    v_vals = _clean_corridor_v_coords(mask_2d, u_coords, v_coords, u_corridor_mm=u_corridor_mm)
+    if len(v_vals) == 0:
         return float("nan")
-    return float(np.percentile(v_coords[v_idx], 98.0))
+    return float(np.percentile(v_vals, 98.0))
+
+
+def _floor_v_mm(mask_2d: np.ndarray, u_coords: np.ndarray, v_coords: np.ndarray, u_corridor_mm: float) -> float:
+    """Compute the inferior-most canal floor height (2nd percentile of foreground v_mm inside |u| <= corridor)."""
+    v_vals = _clean_corridor_v_coords(mask_2d, u_coords, v_coords, u_corridor_mm=u_corridor_mm)
+    if len(v_vals) == 0:
+        return float("nan")
+    return float(np.percentile(v_vals, 2.0))
 
 
 def _alveolar_crest_v_mm(
@@ -165,18 +186,40 @@ def evaluate_single_canal(
         gt_roof = _roof_v_mm(st.gt_canal_2d, st.u_coords_mm, st.v_coords_mm, u_corridor_mm=pred_corridor_mm)
         if not np.isfinite(gt_roof):
             continue
+        gt_floor = _floor_v_mm(st.gt_canal_2d, st.u_coords_mm, st.v_coords_mm, u_corridor_mm=pred_corridor_mm)
         pr_roof = _roof_v_mm(st.pred_canal_2d, st.u_coords_mm, st.v_coords_mm, u_corridor_mm=pred_corridor_mm)
         is_dropout = not np.isfinite(pr_roof)
+        pr_floor = (
+            _floor_v_mm(st.pred_canal_2d, st.u_coords_mm, st.v_coords_mm, u_corridor_mm=pred_corridor_mm)
+            if not is_dropout
+            else float("nan")
+        )
+
+        gt_canal_h = float(max(0.0, gt_roof - gt_floor)) if np.isfinite(gt_floor) else float("nan")
 
         if is_dropout:
             signed_sup = float("nan")
             unsafe_err = float("nan")
             cons_err = float("nan")
+            pr_canal_h = float("nan")
+            signed_inf = float("nan")
+            canal_h_bias = float("nan")
+            center_z_shift = float("nan")
         else:
             # e_sup < 0 => pred roof is deeper (inferior) than GT => UNSAFE nerve-injury risk
             signed_sup = float(pr_roof - gt_roof)
             unsafe_err = float(max(0.0, -signed_sup))
             cons_err = float(max(0.0, signed_sup))
+            if np.isfinite(pr_floor) and np.isfinite(gt_floor):
+                pr_canal_h = float(max(0.0, pr_roof - pr_floor))
+                signed_inf = float(pr_floor - gt_floor)
+                canal_h_bias = float(pr_canal_h - gt_canal_h)
+                center_z_shift = float(0.5 * ((pr_roof + pr_floor) - (gt_roof + gt_floor)))
+            else:
+                pr_canal_h = float("nan")
+                signed_inf = float("nan")
+                canal_h_bias = float("nan")
+                center_z_shift = float("nan")
 
         gt_crest_h = float("nan")
         pr_crest_h = float("nan")
@@ -214,8 +257,15 @@ def evaluate_single_canal(
                 "is_body": st.is_body,
                 "gt_roof_v_mm": gt_roof,
                 "pred_roof_v_mm": pr_roof,
+                "gt_floor_v_mm": gt_floor,
+                "pred_floor_v_mm": pr_floor,
+                "gt_canal_height_mm": gt_canal_h,
+                "pred_canal_height_mm": pr_canal_h,
                 "is_dropout": is_dropout,
                 "signed_sup_err_mm": signed_sup,
+                "signed_inf_err_mm": signed_inf,
+                "canal_height_bias_mm": canal_h_bias,
+                "center_z_shift_mm": center_z_shift,
                 "unsafe_sup_err_mm": unsafe_err,
                 "conservative_sup_err_mm": cons_err,
                 "has_mandible_mask": st.mandible_2d is not None,
@@ -235,6 +285,9 @@ def evaluate_single_canal(
                 f"{prefix}dropout_pct": float("nan"),
                 f"{prefix}max_contiguous_dropout_mm": float("nan"),
                 f"{prefix}signed_sup_mean_mm": float("nan"),
+                f"{prefix}signed_inf_mean_mm": float("nan"),
+                f"{prefix}canal_height_bias_mean_mm": float("nan"),
+                f"{prefix}center_z_shift_mean_mm": float("nan"),
                 f"{prefix}unsafe_sup_max_mm": float("nan"),
                 f"{prefix}unsafe_sup_p95_mm": float("nan"),
                 f"{prefix}conservative_sup_max_mm": float("nan"),
@@ -245,6 +298,9 @@ def evaluate_single_canal(
             }
         drop_flags = np.array([bool(r["is_dropout"]) for r in rows], dtype=bool)
         signed = np.array([float(r["signed_sup_err_mm"]) for r in rows if np.isfinite(r["signed_sup_err_mm"])], dtype=np.float64)
+        signed_inf_arr = np.array([float(r["signed_inf_err_mm"]) for r in rows if np.isfinite(r["signed_inf_err_mm"])], dtype=np.float64)
+        h_bias_arr = np.array([float(r["canal_height_bias_mm"]) for r in rows if np.isfinite(r["canal_height_bias_mm"])], dtype=np.float64)
+        z_shift_arr = np.array([float(r["center_z_shift_mm"]) for r in rows if np.isfinite(r["center_z_shift_mm"])], dtype=np.float64)
         unsafe = np.array([float(r["unsafe_sup_err_mm"]) for r in rows if np.isfinite(r["unsafe_sup_err_mm"])], dtype=np.float64)
         cons = np.array([float(r["conservative_sup_err_mm"]) for r in rows if np.isfinite(r["conservative_sup_err_mm"])], dtype=np.float64)
         crest = np.array([abs(float(r["crest_height_err_mm"])) for r in rows if np.isfinite(r["crest_height_err_mm"])], dtype=np.float64)
@@ -259,6 +315,9 @@ def evaluate_single_canal(
             f"{prefix}dropout_pct": float(100.0 * np.mean(drop_flags)),
             f"{prefix}max_contiguous_dropout_mm": _max_contiguous_true_mm(drop_flags, step_mm=step_mm),
             f"{prefix}signed_sup_mean_mm": float(np.mean(signed)) if len(signed) else float("nan"),
+            f"{prefix}signed_inf_mean_mm": float(np.mean(signed_inf_arr)) if len(signed_inf_arr) else float("nan"),
+            f"{prefix}canal_height_bias_mean_mm": float(np.mean(h_bias_arr)) if len(h_bias_arr) else float("nan"),
+            f"{prefix}center_z_shift_mean_mm": float(np.mean(z_shift_arr)) if len(z_shift_arr) else float("nan"),
             f"{prefix}unsafe_sup_max_mm": float(np.max(unsafe)) if len(unsafe) else float("nan"),
             f"{prefix}unsafe_sup_p95_mm": float(np.percentile(unsafe, 95)) if len(unsafe) else float("nan"),
             f"{prefix}conservative_sup_max_mm": float(np.max(cons)) if len(cons) else float("nan"),
@@ -275,6 +334,8 @@ def evaluate_single_canal(
         r["is_edentulous_roi"] = bool(edent_mask[i])
         r["is_mental_zone"] = bool(mental_mask[i])
 
+    body_rows = [r for r in station_rows if bool(r["is_body"])]
+    ramus_rows = [r for r in station_rows if not bool(r["is_body"])]
     edent_rows = [r for i, r in enumerate(station_rows) if edent_mask[i]]
     mental_rows = [r for i, r in enumerate(station_rows) if mental_mask[i]]
     worst_win = compute_sliding_window_worst_case(station_rows, window_mm=10.0, step_mm=step_mm, body_only=True)
@@ -285,6 +346,8 @@ def evaluate_single_canal(
         "n_edentulous_zones": len(edent_zones),
         **global_m,
         **_agg_subset(station_rows, prefix="full_"),
+        **_agg_subset(body_rows, prefix="body_"),
+        **_agg_subset(ramus_rows, prefix="ramus_"),
         **_agg_subset(mental_rows, prefix="mental10mm_"),
         **_agg_subset(edent_rows, prefix="edentulous_"),
         **worst_win,
@@ -375,6 +438,7 @@ def plot_global_vs_local_safety_svg(
     mental_unsafe = np.array([float(r["mental10mm_unsafe_sup_max_mm"]) for r in side_rows], dtype=np.float64)
     edent_unsafe = np.array([float(r["edentulous_unsafe_sup_max_mm"]) for r in side_rows], dtype=np.float64)
     full_unsafe = np.array([float(r["full_unsafe_sup_p95_mm"]) for r in side_rows], dtype=np.float64)
+    body_unsafe = np.array([float(r.get("body_unsafe_sup_p95_mm", float("nan"))) for r in side_rows], dtype=np.float64)
     dropouts = np.array([float(r["full_dropout_pct"]) for r in side_rows], dtype=np.float64)
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.8), facecolor="#FFFFFF")
@@ -397,24 +461,53 @@ def plot_global_vs_local_safety_svg(
     )
     ax1.axhline(1.5, color="#D97706", linestyle="--", lw=1.2, label="1.5 mm unsafe roof error")
     ax1.axhline(2.0, color="#DC2626", linestyle="-", lw=1.4, label="2.0 mm nerve-margin breach")
+    y_top = max(2.6, float(np.nanmax(worst_unsafe[valid])) * 1.14) if np.any(valid) else 2.6
+    ax1.set_ylim(-0.2, y_top)
     ax1.set_xlabel("Whole-Canal 3D Dice (%)", fontweight="bold")
     ax1.set_ylabel("Worst 10 mm Window Unsafe Roof Error (mm)", fontweight="bold")
     ax1.set_title("A. High Global Dice Can Hide Local Nerve Risk", loc="left", fontweight="bold", fontsize=10.5)
     ax1.grid(True, color="#E2E8F0", lw=0.7)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
-    ax1.legend(frameon=False, fontsize=8.5, loc="upper left")
+    ax1.legend(
+        frameon=True,
+        facecolor="#FFFFFF",
+        framealpha=0.88,
+        edgecolor="#E2E8F0",
+        fontsize=8.5,
+        loc="upper right",
+    )
+    n_total_dropout = int(np.sum((~np.isfinite(worst_unsafe)) & np.isfinite(dropouts) & (dropouts >= 99.9)))
+    if n_total_dropout > 0:
+        ax1.text(
+            0.02,
+            0.96,
+            f"Note: {n_total_dropout} canal(s) had 100% drop-out (no finite roof error)",
+            transform=ax1.transAxes,
+            va="top",
+            ha="left",
+            fontsize=8.0,
+            color="#991B1B",
+            bbox=dict(boxstyle="round,pad=0.3", facecolor="#FEF2F2", edgecolor="#FCA5A5", lw=0.8),
+        )
     cbar = fig.colorbar(sc, ax=ax1, pad=0.02)
     cbar.set_label("Station Drop-Out (%)", fontsize=8.5)
 
     # Panel 2: Zone Comparison Boxplot
     zone_data = [
         full_unsafe[np.isfinite(full_unsafe)],
+        body_unsafe[np.isfinite(body_unsafe)],
         mental_unsafe[np.isfinite(mental_unsafe)],
         worst_unsafe[np.isfinite(worst_unsafe)],
         edent_unsafe[np.isfinite(edent_unsafe)],
     ]
-    zone_labels = ["Full Canal\n(P95)", "Mental Zone\n(Max)", "Worst 10 mm\nWindow (Max)", "Edentulous\nSites (Max)"]
+    zone_labels = [
+        "Full Canal\n(P95)",
+        "Body Only\n(P95)",
+        "Mental Zone\n(Max)",
+        "Worst 10 mm\nWindow (Max)",
+        "Edentulous\nSites (Max)",
+    ]
     non_empty = [(d, l) for d, l in zip(zone_data, zone_labels) if len(d) > 0]
     if non_empty:
         ax2.boxplot([x[0] for x in non_empty], tick_labels=[x[1] for x in non_empty], patch_artist=True,
