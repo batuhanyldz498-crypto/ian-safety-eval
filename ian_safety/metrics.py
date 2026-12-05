@@ -168,6 +168,7 @@ def evaluate_single_canal(
     pred_corridor_mm: float = 6.0,
     safety_margin_mm: float = 2.0,
     implant_length_thresholds_mm: Tuple[float, ...] = (8.0, 10.0),
+    material_flip_min_err_mm: float = 1.0,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     """Evaluate one hemimandible canal (R or L) on global 3D + 1 mm arch-CPR clinical safety metrics."""
     global_m = compute_global_3d_metrics(gt_canal, pred_canal, spacing_mm=spacing_mm)
@@ -221,13 +222,16 @@ def evaluate_single_canal(
                 canal_h_bias = float("nan")
                 center_z_shift = float("nan")
 
+        crest_v_val = float("nan")
         gt_crest_h = float("nan")
         pr_crest_h = float("nan")
         crest_err = float("nan")
         unsafe_plan_flip: bool | None = None
+        unsafe_material_plan_flip: bool | None = None
         if st.mandible_2d is not None:
             crest_v = _alveolar_crest_v_mm(st.mandible_2d, st.u_coords_mm, st.v_coords_mm, gt_roof_mm=gt_roof)
             if np.isfinite(crest_v):
+                crest_v_val = float(crest_v)
                 gt_crest_h = float(max(0.0, crest_v - gt_roof))
                 if not is_dropout:
                     pr_crest_h = float(max(0.0, crest_v - pr_roof))
@@ -240,8 +244,12 @@ def evaluate_single_canal(
                         if pr_fits and not gt_fits:
                             flipped = True
                     unsafe_plan_flip = flipped
+                    unsafe_material_plan_flip = bool(
+                        flipped and np.isfinite(unsafe_err) and unsafe_err >= material_flip_min_err_mm
+                    )
                 else:
                     unsafe_plan_flip = True  # Missing canal at a bone-bearing site is a critical safety failure
+                    unsafe_material_plan_flip = True
 
         has_overlying_tooth = False
         if st.lower_teeth_2d is not None:
@@ -272,8 +280,10 @@ def evaluate_single_canal(
                 "has_teeth_mask": st.lower_teeth_2d is not None,
                 "gt_crest_height_mm": gt_crest_h,
                 "pred_crest_height_mm": pr_crest_h,
+                "crest_v_mm": crest_v_val,
                 "crest_height_err_mm": crest_err,
                 "unsafe_plan_flip": unsafe_plan_flip,
+                "unsafe_material_plan_flip": unsafe_material_plan_flip,
                 "has_overlying_tooth": has_overlying_tooth,
             }
         )
@@ -295,6 +305,7 @@ def evaluate_single_canal(
                 f"{prefix}unsafe_ge_2_0mm_pct": float("nan"),
                 f"{prefix}crest_height_mae_mm": float("nan"),
                 f"{prefix}unsafe_plan_flip_pct": float("nan"),
+                f"{prefix}unsafe_material_plan_flip_pct": float("nan"),
             }
         drop_flags = np.array([bool(r["is_dropout"]) for r in rows], dtype=bool)
         signed = np.array([float(r["signed_sup_err_mm"]) for r in rows if np.isfinite(r["signed_sup_err_mm"])], dtype=np.float64)
@@ -305,6 +316,10 @@ def evaluate_single_canal(
         cons = np.array([float(r["conservative_sup_err_mm"]) for r in rows if np.isfinite(r["conservative_sup_err_mm"])], dtype=np.float64)
         crest = np.array([abs(float(r["crest_height_err_mm"])) for r in rows if np.isfinite(r["crest_height_err_mm"])], dtype=np.float64)
         flips = np.array([1.0 if bool(r["unsafe_plan_flip"]) else 0.0 for r in rows if r["unsafe_plan_flip"] is not None], dtype=np.float64)
+        mat_flips = np.array(
+            [1.0 if bool(r["unsafe_material_plan_flip"]) else 0.0 for r in rows if r.get("unsafe_material_plan_flip") is not None],
+            dtype=np.float64,
+        )
 
         # Stations with >=1.5mm or >=2.0mm unsafe error OR complete drop-out count as critical failures
         crit_15 = float(100.0 * np.mean([bool(r["is_dropout"]) or (np.isfinite(r["unsafe_sup_err_mm"]) and r["unsafe_sup_err_mm"] >= 1.5) for r in rows]))
@@ -325,6 +340,7 @@ def evaluate_single_canal(
             f"{prefix}unsafe_ge_2_0mm_pct": crit_20,
             f"{prefix}crest_height_mae_mm": float(np.mean(crest)) if len(crest) else float("nan"),
             f"{prefix}unsafe_plan_flip_pct": float(100.0 * np.mean(flips)) if len(flips) else float("nan"),
+            f"{prefix}unsafe_material_plan_flip_pct": float(100.0 * np.mean(mat_flips)) if len(mat_flips) else float("nan"),
         }
 
     # Dual-tier ROIs

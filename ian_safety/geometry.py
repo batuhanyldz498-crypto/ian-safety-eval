@@ -39,6 +39,7 @@ class CrossSectionStation:
     pred_canal_2d: np.ndarray      # (Nv, Nu) bool
     mandible_2d: np.ndarray | None # (Nv, Nu) bool or None
     lower_teeth_2d: np.ndarray | None  # (Nv, Nu) bool or None
+    image_2d: np.ndarray | None = None # (Nv, Nu) float32 grayscale CBCT or None
 
 
 def _keep_largest_component(mask: np.ndarray) -> np.ndarray:
@@ -252,6 +253,7 @@ def sample_cross_sections(
     spacing_mm: Tuple[float, float, float],
     mandible_mask: np.ndarray | None = None,
     lower_teeth_mask: np.ndarray | None = None,
+    image_zyx: np.ndarray | None = None,
     u_half_mm: float = 10.0,
     v_inf_mm: float = 8.0,
     v_sup_mm: float = 28.0,
@@ -269,6 +271,7 @@ def sample_cross_sections(
     pr_u8 = (np.asarray(pred_canal) > 0).astype(np.uint8)
     mb_u8 = (np.asarray(mandible_mask) > 0).astype(np.uint8) if mandible_mask is not None else None
     lt_u8 = (np.asarray(lower_teeth_mask) > 0).astype(np.uint8) if lower_teeth_mask is not None else None
+    img_f32 = np.asarray(image_zyx, dtype=np.float32) if image_zyx is not None else None
 
     e_z = np.array([1.0, 0.0, 0.0], dtype=np.float64)
     stations: list[CrossSectionStation] = []
@@ -294,6 +297,11 @@ def sample_cross_sections(
             if lt_u8 is not None
             else None
         )
+        img_2d = (
+            map_coordinates(img_f32, vox_coords, order=1, mode="nearest")
+            if img_f32 is not None
+            else None
+        )
 
         stations.append(
             CrossSectionStation(
@@ -307,6 +315,7 @@ def sample_cross_sections(
                 pred_canal_2d=pr_2d,
                 mandible_2d=mb_2d,
                 lower_teeth_2d=lt_2d,
+                image_2d=img_2d,
             )
         )
     return stations

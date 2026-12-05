@@ -109,6 +109,7 @@ def compute_sliding_window_worst_case(
             "worst_window_p95_abs_sup_mm": float("nan"),
             "worst_window_dropout_pct": float("nan"),
             "worst_window_plan_flip_pct": float("nan"),
+            "worst_window_material_plan_flip_pct": float("nan"),
             "worst_window_start_arc_mm": float("nan"),
         }
 
@@ -123,6 +124,7 @@ def compute_sliding_window_worst_case(
     best_p95_abs = -1.0
     best_dropout = -1.0
     best_flip = -1.0
+    best_mat_flip = -1.0
     best_start_s = float(subset[0]["arc_length_mm"])
 
     for start in range(0, len(subset) - win_n + 1):
@@ -135,6 +137,10 @@ def compute_sliding_window_worst_case(
         unsafe = np.array([float(r["unsafe_sup_err_mm"]) for r in win if np.isfinite(r["unsafe_sup_err_mm"])], dtype=np.float64)
         abs_sup = np.array([abs(float(r["signed_sup_err_mm"])) for r in win if np.isfinite(r["signed_sup_err_mm"])], dtype=np.float64)
         flips = np.array([1.0 if bool(r["unsafe_plan_flip"]) else 0.0 for r in win if r["unsafe_plan_flip"] is not None], dtype=np.float64)
+        mat_flips = np.array(
+            [1.0 if bool(r.get("unsafe_material_plan_flip")) else 0.0 for r in win if r.get("unsafe_material_plan_flip") is not None],
+            dtype=np.float64,
+        )
 
         if len(unsafe) > 0:
             cur_max = float(np.max(unsafe))
@@ -152,6 +158,10 @@ def compute_sliding_window_worst_case(
             cur_flip = float(100.0 * np.mean(flips))
             if cur_flip > best_flip:
                 best_flip = cur_flip
+        if len(mat_flips) > 0:
+            cur_mat_flip = float(100.0 * np.mean(mat_flips))
+            if cur_mat_flip > best_mat_flip:
+                best_mat_flip = cur_mat_flip
 
     return {
         "worst_window_max_unsafe_mm": best_max_unsafe if best_max_unsafe >= 0.0 else float("nan"),
@@ -159,5 +169,6 @@ def compute_sliding_window_worst_case(
         "worst_window_p95_abs_sup_mm": best_p95_abs if best_p95_abs >= 0.0 else float("nan"),
         "worst_window_dropout_pct": best_dropout if best_dropout >= 0.0 else float("nan"),
         "worst_window_plan_flip_pct": best_flip if best_flip >= 0.0 else float("nan"),
+        "worst_window_material_plan_flip_pct": best_mat_flip if best_mat_flip >= 0.0 else float("nan"),
         "worst_window_start_arc_mm": best_start_s,
     }

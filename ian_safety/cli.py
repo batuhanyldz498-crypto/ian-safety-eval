@@ -74,6 +74,7 @@ def summarize_cohort(side_rows: Sequence[Dict[str, Any]]) -> pd.DataFrame:
         "full_unsafe_ge_2_0mm_pct",
         "full_crest_height_mae_mm",
         "full_unsafe_plan_flip_pct",
+        "full_unsafe_material_plan_flip_pct",
         "body_dropout_pct",
         "body_max_contiguous_dropout_mm",
         "body_signed_sup_mean_mm",
@@ -86,6 +87,7 @@ def summarize_cohort(side_rows: Sequence[Dict[str, Any]]) -> pd.DataFrame:
         "body_unsafe_ge_2_0mm_pct",
         "body_crest_height_mae_mm",
         "body_unsafe_plan_flip_pct",
+        "body_unsafe_material_plan_flip_pct",
         "ramus_dropout_pct",
         "ramus_unsafe_sup_max_mm",
         "mental10mm_dropout_pct",
@@ -93,10 +95,12 @@ def summarize_cohort(side_rows: Sequence[Dict[str, Any]]) -> pd.DataFrame:
         "edentulous_dropout_pct",
         "edentulous_unsafe_sup_max_mm",
         "edentulous_unsafe_plan_flip_pct",
+        "edentulous_unsafe_material_plan_flip_pct",
         "worst_window_max_unsafe_mm",
         "worst_window_mean_unsafe_mm",
         "worst_window_dropout_pct",
         "worst_window_plan_flip_pct",
+        "worst_window_material_plan_flip_pct",
     ]
     rows: List[Dict[str, Any]] = []
     for col in metric_cols:

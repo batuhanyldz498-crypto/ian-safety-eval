@@ -414,3 +414,75 @@ def iter_toothfairy_gt_labels(
     for member in lbl_members:
         fp = Path(member)
         yield toothfairy_case_key(fp.name), load_volume_ras_zyx(fp), label_ids  # type: ignore[misc]
+
+
+def _index_pred_dir(pred_dir: Path) -> Dict[str, Path]:
+    index: Dict[str, Path] = {}
+    for f in sorted(Path(pred_dir).iterdir()):
+        if not f.is_file() or f.name.startswith("._"):
+            continue
+        low = f.name.lower()
+        if any(low.endswith(ext) for ext in _SUPPORTED_VOL_EXTS):
+            index[toothfairy_case_key(f.name)] = f
+    return index
+
+
+def resolve_toothfairy_scan_tags(
+    toothfairy_path: Path,
+    pred_dir: Path,
+    *,
+    max_scans: Optional[int] = None,
+) -> Dict[str, str]:
+    """Deterministically map anonymized scan_tag ('case_001', ...) to ToothFairy case_key in memory."""
+    pred_index = _index_pred_dir(pred_dir)
+    info = inspect_toothfairy_archive(Path(toothfairy_path))
+    lbl_members: List[str] = list(info["label_members"])  # type: ignore[arg-type]
+    matched_members = [m for m in lbl_members if toothfairy_case_key(m) in pred_index]
+    if max_scans is not None:
+        matched_members = matched_members[: int(max_scans)]
+    return {
+        f"case_{idx:03d}": toothfairy_case_key(m)
+        for idx, m in enumerate(matched_members, start=1)
+    }
+
+
+def load_toothfairy_case_triplet(
+    toothfairy_path: Path,
+    pred_dir: Path,
+    case_key: str,
+) -> Tuple[CanonicalVolume, CanonicalVolume, CanonicalVolume, Dict[str, object]]:
+    """Load (image_vol, gt_label_vol, pred_label_vol, label_ids) in canonical RAS+ ZYX for a single case_key."""
+    p = Path(toothfairy_path)
+    pred_index = _index_pred_dir(pred_dir)
+    if case_key not in pred_index:
+        raise KeyError(f"Prediction file for case_key '{case_key}' not found in {pred_dir}")
+
+    info = inspect_toothfairy_archive(p)
+    label_ids: Dict[str, object] = dict(info["label_ids"])  # type: ignore[arg-type]
+    img_by_key = {toothfairy_case_key(m): m for m in info["image_members"]}  # type: ignore[attr-defined]
+    lbl_by_key = {toothfairy_case_key(m): m for m in info["label_members"]}  # type: ignore[attr-defined]
+    if case_key not in img_by_key or case_key not in lbl_by_key:
+        raise KeyError(f"Image or label member for case_key '{case_key}' not found in {p}")
+
+    img_member = img_by_key[case_key]
+    lbl_member = lbl_by_key[case_key]
+    pred_vol = load_volume_ras_zyx(pred_index[case_key])
+
+    if p.is_file() and p.suffix.lower() == ".zip":
+        with zipfile.ZipFile(p, "r") as zf, tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            img_p = tmp / f"img_{Path(img_member).name}"
+            lbl_p = tmp / f"lbl_{Path(lbl_member).name}"
+            try:
+                img_p.write_bytes(zf.read(img_member))
+                lbl_p.write_bytes(zf.read(lbl_member))
+                img_vol = load_volume_ras_zyx(img_p)
+                gt_vol = load_volume_ras_zyx(lbl_p)
+            finally:
+                img_p.unlink(missing_ok=True)
+                lbl_p.unlink(missing_ok=True)
+        return img_vol, gt_vol, pred_vol, label_ids
+
+    img_vol = load_volume_ras_zyx(Path(img_member))
+    gt_vol = load_volume_ras_zyx(Path(lbl_member))
+    return img_vol, gt_vol, pred_vol, label_ids

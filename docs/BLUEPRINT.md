@@ -27,15 +27,19 @@ Running `DentalSegmentator v100` (`fold_0 --disable_tta`) across all `100` `Dent
 
 **Methodological consequence:** Evaluating `DentalSegmentator` on `DentVoxel` is an *AI-prelabel circularity & human-edit audit*, **not** an independent zero-shot test. True external zero-shot auditing requires independently annotated ground truth (`ToothFairy2/3` in Stage 1B and future multi-clinician clinical cohorts in Stage 3).
 
-### Stage-1B Smoke-Test Finding (20-Scan / 40-Canal `ToothFairy3` Zero-Shot Audit)
+### Stage-1B Completed Finding (526-Scan / 1,052-Canal `ToothFairy3` Zero-Shot Audit)
 
-Running `DentalSegmentator v100` (`fold_0 --disable_tta`) on `20` stratified `ToothFairy3` scans (`40` canals across `TF3F`, `TF3P`, `TF3S`) confirmed an independent, circularity-free external evaluation and decomposed the physical error mechanisms:
-- **Circularity control passed:** On `9/10` checked scans, solid **mandible** Dice (`78.29–90.73%`) exceeded thin canal Dice (`60.44–87.18%`), the exact inverse of `DentVoxel`.
-- **Global zero-shot shift:** Whole-canal 3D Dice dropped to **`81.92 ± 6.65%`** (median `83.28%`, min `55.00%`), and median 3D HD95 doubled to **`0.600 mm`** (`2.0` voxels; P90 `0.958 mm`, max `2.30 mm`).
-- **Lumen-thickness protocol shift vs. spatial displacement (mandibular body, `n = 40`):** `body_signed_sup_mean_mm = -0.137 ± 0.155 mm` and `body_signed_inf_mean_mm = +0.094 ± 0.118 mm` (opposite signs), giving `body_canal_height_bias_mean_mm = -0.231 ± 0.216 mm` (P90 `-0.020 mm`) while midpoint `body_center_z_shift_mean_mm = -0.022 ± 0.086 mm`. Thus `DentalSegmentator v100` is vertically well-centered (`~0.02 mm`), and ~84% of its systematic roof underestimation in the mandibular body reflects predicting a thinner canal lumen than `ToothFairy3` ground truth.
-- **Mandibular body vs. ascending ramus separation:** `ramus_unsafe_sup_max_mm` reached **`5.66 mm`** (`50% ≥ 1.5 mm`, `ramus_dropout_pct = 3.03%`), whereas implant-bearing **`body_unsafe_sup_max_mm` stayed `≤ 1.26 mm`** (`body_unsafe_sup_p95_mm ≤ 1.00 mm`, `body_dropout_pct = 0.33%`), with one `4.83 mm` outlier in `mental10mm` (`5.0% ≥ 2.0 mm`).
-- **Clinical plan-flip impact:** Even with `body_unsafe_sup_max_mm ≤ 1.26 mm`, the `-0.14 mm` roof bias pushed borderline bone heights across implant thresholds, causing **`3.70%`** body, **`4.69%`** edentulous (`23/40` canals; P90 `19.32%`, max `26.92%`), and **`8.64%`** worst-10mm-window unsafe plan flips (max `45.45%` on `case_016 R` at `82.30%` Dice).
-- **Intra-dataset cohort shift:** `TF3F` (`14` canals) was substantially harder (`78.43%` Dice, `2.65%` mean drop-out, max `11.43%`) than `TF3S` (`12` canals; `0.00%` worst-window drop-out, `15.10%` mean edentulous plan flip).
+Running `DentalSegmentator v100` (`fold_0 --disable_tta`) across **`526` `ToothFairy3` scans (`1,052` canals** across `TF3F` [`126`], `TF3P`, and `TF3S` [`102`], including **`721` edentulous implant-candidate canals**) confirmed an independent, circularity-free external evaluation:
+- **Circularity control passed:** On checked scans, solid **mandible** Dice (`78.29–90.73%`) exceeded thin canal Dice (`60.44–87.18%`) on the majority of cases, inverting the `DentVoxel` pattern.
+- **Global zero-shot shift:** Whole-canal 3D Dice was **`83.11 ± 6.42%`** (median `84.58%`, min `0.40%`), clDice **`97.69 ± 5.15%`**, and 3D HD95 **`0.70 ± 1.07 mm`** (median `0.520 mm`, P90 `0.900 mm`, max `19.02 mm`).
+- **Silent implant-site failures hidden behind sub-millimeter HD95:**
+  - **Mandibular body (`body_*`, `n = 1,052`):** **`5.80%`** (`61/1,052`) breached `≥ 1.5 mm` unsafe roof error (`2.00%` `≥ 2.0 mm`, max `9.00 mm`); `body_dropout_pct` averaged `0.97%` (max `83.33%`, max contiguous `23.0 mm`, `2.00%` `≥ 2.0 mm`).
+  - **Posterior edentulous implant ridges (`n = 721/1,052`, `68.5%`):** **`3.05%`** (`22/721`) breached `≥ 1.5 mm` unsafe roof error (max `6.00 mm`), with edentulous drop-out up to `60.00%`.
+  - **Mental `10 mm` exit zone (`n = 1,050`):** **`6.57%`** (`69/1,050`) breached `≥ 1.5 mm` (max `7.75 mm`).
+- **Raw vs. clinically material (`≥ 1.0 mm` error or drop-out) plan flips:** Filtering out sub-millimeter threshold jitter reduced mean plan-flip rates from `3.70% → 1.26%` (body, max `82.14%`), `4.35% → 1.22%` (edentulous, max `78.57%`), and `10.39% → 4.02%` (worst 10 mm window; P90 `9.09%`, max `100.00%`).
+- **Lumen-thickness protocol shift vs. spatial displacement (`body_*`, `n = 1,052`):** `body_signed_sup_mean_mm = -0.138 ± 0.210 mm` and `body_signed_inf_mean_mm = +0.081 ± 0.181 mm` (opposite signs), yielding `body_canal_height_bias_mean_mm = -0.219 ± 0.260 mm` while midpoint `body_center_z_shift_mean_mm = -0.029 ± 0.147 mm` (median `-0.018 mm`). Thus the model is well-centered overall while predicting a slightly thinner lumen on average, whereas severe tail errors stem from genuine local tracking failures.
+- **Forensic CBCT visual verification (`ian_safety/viz.py`):** Direct inspection of 1 mm arch-aligned grayscale CBCT cross-sections verified `case_405 R` (`TF3P`, `72.5%` Dice, `2.30 mm` HD95, `-6.00 mm` breach directly inside an edentulous gap), `case_501 R` (`TF3S`, `79.0%` Dice, `1.08 mm` HD95, mid-body drop-out at `s=58 mm` + anterior miss), `case_210 L` (`TF3P`, `83.4%` Dice, `0.73 mm` HD95, `-6.13 mm` tracking the lower incisive branch instead of the superior mental-foramen exit), and `case_325 L` (`TF3P`, `-6.75 mm` ramus boundary with clean mandibular body).
+- **Intra-dataset cohort shift:** `TF3S` (`102` canals) exhibited substantially higher local failure (`4.72%` mean worst-window drop-out, `5.79%` mean worst-window material plan flip, P90 `18.18%`).
 
 ---
 
@@ -55,7 +59,7 @@ All metrics run in **canonical RAS+ physical millimeter coordinates** using real
 
 1. **Stage 1 (Public Audits):**
    - `1A` *(Complete)*: 100-scan (`200`-canal) `DentVoxel` circularity & human-edit audit (`DentalSegmentator v100`, Notebook 01).
-   - `1B` *(Ready to run)*: `ToothFairy2/3` adapter (`ian_safety/adapters/toothfairy.py`) + `ian-safety audit-toothfairy` + Notebook 02 (`notebooks/02_stage1b_dentalsegmentator_toothfairy_audit.ipynb`) for true circularity-free zero-shot audit of `DentalSegmentator v100` on `ToothFairy3` / `ToothFairy2`.
+   - `1B` *(Complete — 526 scans / 1,052 canals)*: `ToothFairy2/3` adapter (`ian_safety/adapters/toothfairy.py`), `ian-safety audit-toothfairy`, forensic CBCT visualizers (`ian_safety/viz.py`), and Notebook 02 (`notebooks/02_stage1b_dentalsegmentator_toothfairy_audit.ipynb`) completed on `ToothFairy3`.
    - `1C` *(optional)*: Audit `TotalSegmentator -ta teeth` (CT→CBCT domain shift) on `DentVoxel`.
 2. **Stage 2 (Cross-Scanner Modeling & Uncertainty):**
    - Release `ian-safety-eval v0.1.0` publicly on GitHub.
