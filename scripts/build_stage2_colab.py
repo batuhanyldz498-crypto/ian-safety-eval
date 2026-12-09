@@ -12,6 +12,7 @@ FILES = (
     "LICENSE",
     "docs/STAGE2.md",
     "ian_safety/__init__.py",
+    "ian_safety/cli.py",
     "ian_safety/geometry.py",
     "ian_safety/metrics.py",
     "ian_safety/roi.py",
