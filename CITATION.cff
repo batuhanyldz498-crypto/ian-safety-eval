@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "ian-safety-eval: Local Clinical-Safety Evaluation for 3D Mandibular Canal (IAN) Tracing"
+message: "If you use this evaluation toolkit or benchmark findings in academic research, please cite it as below."
+type: software
+authors:
+  - alias: batuhanyldz498-crypto
+repository-code: "https://github.com/batuhanyldz498-crypto/ian-safety-eval"
+url: "https://github.com/batuhanyldz498-crypto/ian-safety-eval"
+license: MIT
+version: "0.2.0"
+date-released: "2026-12-11"
+keywords:
+  - cbct
+  - dental-ai
+  - mandibular-canal
+  - inferior-alveolar-nerve
+  - implant-planning
+  - clinical-safety-evaluation
+  - medical-image-segmentation
+  - uncertainty-quantification

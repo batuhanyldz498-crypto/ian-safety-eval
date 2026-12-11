@@ -4,6 +4,16 @@
 
 **Research & Non-Clinical Disclaimer:** This package is an open-source **evaluation and auditing toolkit** for 3D mandibular canal / inferior alveolar nerve (IAN) segmentation research. It is **not** a cleared medical device and must not be used for clinical diagnosis or surgical planning. Raw CBCT scans, patient identifiers, and commercial weights are strictly Bring-Your-Own-Data (BYOD) and never stored in Git.
 
+![Clinical-safety evaluation schematic for automated mandibular implant planning](docs/assets/cpr_safety_schematic.svg)
+
+## Results at a Glance
+
+| Stage & Cohort | Global Metrics | Local Implant-Site Safety & Key Takeaway |
+|---|---|---|
+| **Stage 1A · `DentVoxel`** (`100` scans / `200` canals, `DentalSegmentator v100` `fold_0`) | `94.29 ± 7.27%` Dice · `0.300 mm` median/P90 HD95 | **AI pre-labeling circularity** still hid `3.02%` (`6/199`) canals `≥ 2.0 mm` unsafe roof error (max `4.25 mm`), `1/200` total drop-out (`35.0 mm`), and up to `81.82%` worst-window plan flips. |
+| **Stage 1B · `ToothFairy3`** (`526` scans / `1,052` canals / `721` edentulous) | `83.11 ± 6.42%` Dice · `0.520 mm` median HD95 (P90 `0.900 mm`) | Sub-mm HD95 masked **`5.80%`** (`61/1,052`) body, **`3.05%`** (`22/721`) edentulous, and **`6.57%`** (`69/1,050`) mental-zone `≥ 1.5 mm` breaches; `4.02%` worst-window material plan flips. |
+| **Stage 2 · `ToothFairy3` Mirror-TTA** (`113` matched scans / `226` canals) | `0` `cached` vs. `identity` drift · `226/226` `localized` | Apparent `−8.04%` body `≥ 2.0 mm` roof fix masked **`+8.93%` new body drop-outs**; clean controls degraded (`+6.25%` body, `+6.33%` edentulous `≥ 1.5 mm`); `gate_auc = 0.929` vs. `14.9%` at `combined_10pct`, with `std = 0.000` silent misses. |
+
 ---
 
 ## Core Metrics (Physical Millimeters, Canonical RAS+)
@@ -62,3 +72,11 @@ ian-safety audit-toothfairy \
   --pred-canal-labels 5 \
   --out-dir runs/stage1b_toothfairy3
 ```
+
+---
+
+## Automated Implant Planning Scope & Bring-Your-Own-Model
+
+- **Model-agnostic evaluation:** Any 3D volumetric segmentation model that exports NIfTI or MetaImage masks (`nnU-Net`, `SwinUNETR`, `MedNeXt`, `Vista3D`, `MedSAM 2`, or in-house research checkpoints) can be audited directly via `ian-safety` CLI or Python APIs in canonical RAS+ physical millimeters.
+- **Clinical boundary:** This toolkit specifically audits **posterior mandibular vertical nerve safety** — superior-border (`e_sup`) roof underestimation, explicit canal drop-outs, edentulous alveolar crest-to-canal height, `8/10 mm + 2 mm` plan-threshold flips, mental `10 mm` exit zone misses, and local cross-sectional uncertainty gating. Full automated surgical implant planning additionally requires bucco-lingual ridge width, lingual undercut clearance, adjacent tooth-root clearance, prosthetic axis alignment, and maxillary sinus/nasal landmarks.
+- **Further reading & citation:** See [docs/BLUEPRINT.md](docs/BLUEPRINT.md), [docs/STAGE2.md](docs/STAGE2.md), and [CITATION.cff](CITATION.cff).
