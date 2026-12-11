@@ -1,6 +1,6 @@
 # Stage 2 · Does mirror augmentation fix or reveal local canal errors?
 
-**Status — protocol and implementation only.** No ToothFairy3 Stage‑2 results are distributed. This study evaluates one checkpoint, one architecture and a retrospective subset selected using prior outcomes. Do not use it for diagnosis or surgical planning.
+**Status — Stage-2 audit complete (113 scans / 226 canals; verified aggregate summary below; raw outputs remain on private storage).** This study evaluates one checkpoint, one architecture and a retrospective subset selected using prior outcomes. Do not use it for diagnosis or surgical planning.
 
 ## Why this experiment
 
@@ -64,6 +64,26 @@ For retrospective scoring only, associate each reference site with the nearest s
 | `scores.csv`, `stations.csv`, `windows.csv` | Can each result be traced to a predicted location, reference station and window? |
 
 A blank SD is unknown. Internal ranking uses positive infinity for mandatory review and negative infinity for unavailable local evidence. These are never physical distances. A zero window hit count does not tell you whether a whole side was referred for review.
+
+## Completed findings (113 scans / 226 canals)
+
+- **Execution & reproducibility:** Completed **`113/113`** scans (`56` matched breach/control pairs = `36` calibration + `76` evaluation scans, plus `1` illustration scan `case_210`; **`226/226`** sides `localized`, `0` whole-side abstentions; `complete.json` `run_id` `58421fb96bac93b0...`). Fresh `identity` replay matched `cached` Stage-1B predictions identically across all `36` `paired_summary.csv` strata and material plan-flip means (`0` runtime drift).
+- **Roof-only vs. drop-out washout reversal (`paired_summary.csv`, `1,000` cluster-bootstrap draws):**
+  - On mandibular-body breach canals (`n = 112`), evaluating roof error alone created an **illusion of improvement** (`body ≥ 2.0 mm` roof-only: `−8.04%`, 95% CI `−15.18%` to `−0.89%`, `14` resolved vs. `5` new; `body ≥ 1.5 mm` roof-only: `−6.25%`, 95% CI `−12.50%` to `+0.02%`, `14` resolved vs. `7` new) **only because** 8-view mirror logit averaging washed weak foreground probabilities below threshold into complete drop-outs: body drop-out canals rose by **`+8.93%`** (95% CI **`+3.57%` to `+14.29%`**; `47` persistent, `1` resolved, **`11` new**).
+  - On the clinical **composite** endpoint (roof breach OR drop-out):
+    - `body ≥ 1.5 mm`: breach (`n = 112`) `70` persistent (`70` same-site), `1` resolved, `6` new (`+4.46%`, CI `0.00%` to `+9.82%`); **control (`n = 112`) `0` resolved vs. `7` new (`+6.25%`, CI `+2.68%` to `+10.71%`)**.
+    - `body ≥ 2.0 mm`: breach (`n = 112`) `59` persistent (`59` same-site), `2` resolved, `8` new (`+5.36%`, CI `0.00%` to `+11.61%`); **control (`n = 112`) `0 → 5` new (`+4.46%`, CI `+0.89%` to `+8.04%`)**; body control drop-out `0 → 4` new (`+3.57%`, CI `+0.89%` to `+7.14%`).
+    - `edentulous ≥ 1.5 mm` (`n = 79` each): breach `25` persistent (`25` same-site), `1` resolved, `2` new (`+1.27%`, CI `−2.63%` to `+6.03%`); **control `0 → 5` new (`+6.33%`, CI `+1.30%` to `+12.33%`)**.
+    - `edentulous ≥ 2.0 mm` (`n = 79` each): breach `21` persistent (`21` same-site), `2` resolved, `1` new (`−1.27%`, CI `−6.03%` to `+2.67%`); control `0 → 3` new (`+3.80%`, CI `0.00%` to `+8.45%`).
+    - `mental10mm ≥ 1.5 mm` (`n = 112` each): breach `24` persistent, `2` resolved, `4` new (`+1.79%`, CI `−2.68%` to `+7.14%`); control `6` persistent, `1` resolved, `4` new (`+2.68%`, CI `−0.89%` to `+7.14%`).
+  - **Material plan flips (`≥ 1.0 mm` or drop-out):** breach edentulous `5.555% → 5.460%` (`n = 79`), breach worst-window `17.614% → 19.075%` (`n = 112`); control edentulous `0.145% → 0.420%` (`n = 79`), control worst-window `0.325% → 0.812%` (`n = 112`).
+- **Calibration budgets & held-out local warning performance (`budgets.csv`, `performance.csv`):**
+  - Calibration (`2,188` predicted body windows) vs. evaluation (`4,868`): view missingness consumed `8.68%` in calibration (`combined_5pct` infeasible, `cutoff = inf`; `combined_10pct` `cutoff = 1.3807 mm`, `cal_rate = 9.96%`) and shifted to `3.96%` in evaluation (`combined_10pct` eval rate `4.56%`; `sd_only_10pct` `cutoff = 0.3260 mm`, eval rate `7.25%`; `combined_20pct` `cutoff = 0.2480 mm`, eval rate `13.15%`).
+  - **Primary (`edentulous 10 mm ≥ 1.5 mm`, `1,108` windows, `67` pos across `11` canals / `10` clusters, `30` unlocalized):** strong ranking (`gate_auc = 0.929`, CI `0.847–0.994`; `sd_auc = 0.905`, CI `0.828–0.997`; within `HD95 ≤ 1.0 mm`: `gate_auc = 0.949`, CI `0.892–1.000`), **but** pre-specified `combined_10pct` caught only **`14.9%`** (`10/67`, CI `0.0–35.7%`, `57` misses across `9` canals, `3.88%` edentulous alert rate — identical to `missing_only`). Secondary operating points: `sd_only_10pct` `52.2%` (`35/67`, CI `14.1–83.7%`, `6.41%` alert rate); `combined_20pct` `61.2%` (`41/67`, CI `21.3–100.0%`, `7.67%` alert rate).
+  - **Secondary regions:** `body 10 mm ≥ 1.5 mm` (`4,719` windows, `248` pos / `23` clusters): `gate_auc = 0.911` (`0.846–0.959`), `combined_10pct` `42.3%` (`4.85%` alert rate), `combined_20pct` `70.2%` (`12.84%` alert rate; `94.1%` at `≥ 2.0 mm` inside `HD95 ≤ 1.0 mm`). `mental10mm ≥ 1.5 mm` (`152` windows, `24` pos / `16` clusters): `gate_auc = 0.658` (`0.521–0.771`), `sd_auc = 0.664` (`0.523–0.779`), `combined_10pct` `8.3%`.
+- **Sentinels & CBCT forensic verification (`T011`):**
+  - Sentinels: `case_405 R` (`evaluation`, edentulous `s = 18 mm`) worsened `−6.00 → −6.50 mm` (`std = 1.432 mm`, flagged by `combined_10pct`); `case_501 R` (`calibration`, body `s = 58 mm`) persisted as drop-out (flagged by `missing_only`, with anterior miss `s = 76–83 mm` unlocalized); `case_210 L` (`illustration`, mental `s = 74 mm`) persisted at `−6.13 mm` (`std = 0.094 mm`, missed by all rules).
+  - Grayscale CBCT cross-section audit verified three distinct failure mechanisms among unflagged severe TTA errors: (1) high-agreement edentulous tracking displacement or omission of superiorly elongated canal roofs (`case_273 L` `−2.09 mm`, `std = 0.125 mm`; `case_107 R` `−2.40 mm`, `std = 0.000 mm`, `HD95 = 0.73 mm`; `case_124 R` `−2.25 mm`, `std = 0.108 mm`); (2) TTA washout of the superior buccal mental-foramen exit captured by baseline no-TTA (`case_417 R` `+0.14 → −5.39 mm`, `std = 0.000 mm`, `HD95 = 0.42 mm`; control `case_150 R` `+0.25 → −5.50 mm`, `std = 0.083 mm`, `HD95 = 0.60 mm`); and (3) TTA logit-averaging drop-out in low-contrast trabecular bone (`case_501 R` `s = 56 mm`, `+0.71 mm → DROP-OUT`).
 
 ## Publication limits
 

@@ -41,6 +41,13 @@ Running `DentalSegmentator v100` (`fold_0 --disable_tta`) across **`526` `ToothF
 - **Forensic CBCT visual verification (`ian_safety/viz.py`):** Direct inspection of 1 mm arch-aligned grayscale CBCT cross-sections verified `case_405 R` (`TF3P`, `72.5%` Dice, `2.30 mm` HD95, `-6.00 mm` breach directly inside an edentulous gap), `case_501 R` (`TF3S`, `79.0%` Dice, `1.08 mm` HD95, mid-body drop-out at `s=58 mm` + anterior miss), `case_210 L` (`TF3P`, `83.4%` Dice, `0.73 mm` HD95, `-6.13 mm` tracking the lower incisive branch instead of the superior mental-foramen exit), and `case_325 L` (`TF3P`, `-6.75 mm` ramus boundary with clean mandibular body).
 - **Intra-dataset cohort shift:** `TF3S` (`102` canals) exhibited substantially higher local failure (`4.72%` mean worst-window drop-out, `5.79%` mean worst-window material plan flip, P90 `18.18%`).
 
+### Stage-2 Completed Finding (113-Scan / 226-Canal `ToothFairy3` Mirror-TTA Audit)
+
+Running 8-view mirror TTA (`DentalSegmentator v100` `fold_0`) across **`113` frozen `ToothFairy3` scans (`226` canals**, `36` calibration + `76` evaluation + `1` illustration scan; `226/226` sides `localized`, `0` runtime drift between `cached` and `identity` replay) showed:
+- **Roof-only vs. drop-out washout reversal:** On mandibular-body breach canals (`n = 112`), roof-only `≥ 2.0 mm` appeared to decrease (`−8.04%`, CI `−15.18%` to `−0.89%`; `14` resolved vs. `5` new) only because logit averaging converted weak predictions into complete drop-outs (`+8.93%` body drop-out, CI `+3.57%` to `+14.29%`; `1` resolved vs. `11` new). On the composite endpoint (roof breach OR drop-out), body failures increased slightly (`+4.46%` at `≥ 1.5 mm`, `1` resolved vs. `6` new), and **clean controls degraded significantly** (`+6.25%` body `≥ 1.5 mm`, CI `+2.68%` to `+10.71%`; `+6.33%` edentulous `≥ 1.5 mm`, CI `+1.30%` to `+12.33%`; worst-window material plan flips `0.325% → 0.812%`).
+- **Strong local ranking vs. brittle 10% gate & zero-SD silent misses:** Held-out primary (`edentulous 10 mm ≥ 1.5 mm`) discrimination was high (`gate_auc = 0.929`, CI `0.847–0.994`; `sd_auc = 0.905`; `gate_auc = 0.949` within `HD95 ≤ 1.0 mm`), yet pre-specified `combined_10pct` caught only **`14.9%`** (`10/67`, `3.88%` alert rate) because `8.68%` calibration missingness forced a `1.3807 mm` cutoff (`sd_only_10pct` `52.2%`; `combined_20pct` `61.2%`), while mental-zone discrimination collapsed (`gate_auc = 0.658`).
+- **Forensic CBCT cross-section verification:** Visually confirmed unanimous/low-SD edentulous roof omissions (`case_107 R` `−2.40 mm`, `std = 0.000`; `case_273 L`; `case_124 R`), TTA washout of superior buccal mental exits preserved by no-TTA (`case_417 R` `+0.14 → −5.39 mm`, `std = 0.000`; control `case_150 R` `+0.25 → −5.50 mm`), and TTA-induced trabecular drop-out (`case_501 R` `s = 56 mm`). Full breakdown in [STAGE2.md](STAGE2.md).
+
 ---
 
 ## 3. Exact Geometric & Clinical Safety Specification
@@ -60,8 +67,8 @@ All metrics run in **canonical RAS+ physical millimeter coordinates** using real
 1. **Stage 1 (Public Audits):**
    - `1A` *(Complete)*: 100-scan (`200`-canal) `DentVoxel` circularity & human-edit audit (`DentalSegmentator v100`, Notebook 01).
    - `1B` *(Complete — 526 scans / 1,052 canals)*: `ToothFairy2/3` adapter (`ian_safety/adapters/toothfairy.py`), `ian-safety audit-toothfairy`, forensic CBCT visualizers (`ian_safety/viz.py`), and Notebook 02 (`notebooks/02_stage1b_dentalsegmentator_toothfairy_audit.ipynb`) completed on `ToothFairy3`.
-2. **Stage 2 (Targeted mirror TTA and local disagreement)**
-   - Compare identity and stock mirror TTA on matched ToothFairy3 scans under the [Stage 2 protocol](STAGE2.md). [The author confirms](https://github.com/gaudot/SlicerDentalSegmentator/issues/35#issuecomment-4516492204) that only fold 0 was trained.
+2. **Stage 2 (Mirror-TTA & Local Disagreement — Complete, `113` scans / `226` canals):**
+   - Evaluated `DentalSegmentator v100` (`fold_0`; [author confirms only fold 0 was trained](https://github.com/gaudot/SlicerDentalSegmentator/issues/35#issuecomment-4516492204)) across `113` matched `ToothFairy3` scans: mirror TTA converted roof errors into drop-outs (`+8.93%` body drop-out), degraded clean controls (`+6.33%` edentulous `≥ 1.5 mm`), achieved `gate_auc = 0.929` on held-out edentulous windows, yet missed `85.1%` at the pre-specified `combined_10pct` gate and produced `std = 0.000 mm` severe errors. See [STAGE2.md](STAGE2.md).
    - Require evidence of disjoint training cases for an independent second-model comparison. Defer custom training.
 3. **Stage 3 (Multi-Clinician Clinical Calibration & Paper):**
    - Collect multi-scanner clinical CBCT (`50–150` scans, `2+` scanners), keeping commercial weights strictly isolated from `CC BY-NC-SA 4.0` datasets.

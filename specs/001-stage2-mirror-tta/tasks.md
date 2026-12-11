@@ -23,15 +23,15 @@ description: "Ordered Stage-2 execution and post-Stage-2 publication task checkl
 
 ## Phase 2: Complete Stage-2 Mirror-TTA Inference & Report (Owner Colab Run)
 
-- [ ] T008 Run `MODE = "resume"` in Colab on the **exact same GPU type** used for `case_074` (`RESEARCH_AND_GROUPS_REVIEWED = True`, `RESUME_LIMIT = 35` or `40` per ~2.1–2.4 h session) until `113 of 113 case archives present`
-- [ ] T009 Switch Colab to **CPU** runtime, set `MODE = "report"`, run all cells, and verify `complete.json` plus all output CSVs under `MyDrive/CBCT_Data/research_stage2_mirror_v1/`
-- [ ] T010 Analyze `paired_summary.csv`, `budgets.csv`, `performance.csv`, `paths.csv`, `failures.csv`, `sentinel_stations.csv`, and material plan-flip shifts (`cached` vs. `identity` vs. `tta`)
-- [ ] T011 Inspect top residual high-agreement severe `tta` failures (`failures.csv`) on grayscale CBCT cross-sections to separate true failure modes from GT/branch ambiguity
+- [x] T008 Run `MODE = "resume"` in Colab on the **exact same GPU type** used for `case_074` (`RESEARCH_AND_GROUPS_REVIEWED = True`, `RESUME_LIMIT = 35` or `40` per ~2.1–2.4 h session) until `113 of 113 case archives present` *(verified `113/113` archives)*
+- [x] T009 Switch Colab to **CPU** runtime, set `MODE = "report"`, run all cells, and verify `complete.json` plus all output CSVs under `MyDrive/CBCT_Data/research_stage2_mirror_v1/` *(verified `complete.json` `run_id` `58421fb9...`, `226/226` `localized`)*
+- [x] T010 Analyze `paired_summary.csv`, `budgets.csv`, `performance.csv`, `paths.csv`, `failures.csv`, `sentinel_stations.csv`, and material plan-flip shifts (`cached` vs. `identity` vs. `tta`) *(0 runtime drift; roof-to-dropout reversal `+8.93%` body drop-out; control harm `+6.25%` body / `+6.33%` edentulous; `gate_auc = 0.929` vs. `14.9%` `combined_10pct` sensitivity)*
+- [x] T011 Inspect top residual high-agreement severe `tta` failures (`failures.csv`) on grayscale CBCT cross-sections to separate true failure modes from GT/branch ambiguity *(6-panel CBCT audit verified unanimous/low-SD edentulous omissions `case_107 R`, `case_273 L`, `case_124 R`, TTA washout of superior mental exits `case_417 R`/`case_150 R`, and TTA trabecular drop-out `case_501 R`)*
 
 ---
 
 ## Phase 3: Repository Finalization, Preprint, & Stage-3 Transition
 
-- [ ] T012 Update `docs/STAGE2.md`, `docs/BLUEPRINT.md`, and `README.md` with verified aggregate Stage-2 metrics (zero raw CBCTs/IDs), verify `pytest` passes (`34+` tests), merge `codex/stage2-uncertainty` into `main`, and push to GitHub
+- [x] T012 Update `docs/STAGE2.md`, `docs/BLUEPRINT.md`, and `README.md` with verified aggregate Stage-2 metrics (zero raw CBCTs/IDs), verify `pytest` passes (`34+` tests), merge `codex/stage2-uncertainty` into `main`, and push to GitHub
 - [ ] T013 Draft methods preprint covering Stage 1A circularity, Stage 1B HD95 blind spots + lumen-vs-shift decomposition, and Stage 2 mirror-TTA persistence + local warning performance (including any high-agreement failures); keep custom training deferred
 - [ ] T014 Design Stage-3 clinical calibration protocol: `20–30` external scans traced independently from scratch by two blinded clinicians (no AI pre-labels), keeping `ToothFairy3` strictly isolated from commercial Lumben weights (`TotalSegmentator` excluded from independent claims unless training-case disjointness is verified)

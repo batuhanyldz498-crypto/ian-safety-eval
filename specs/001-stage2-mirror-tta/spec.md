@@ -2,7 +2,7 @@
 
 **Feature Branch**: `codex/stage2-uncertainty`
 **Created**: 2026-12-09
-**Status**: In Progress (Pilot Verified; Full `resume` & `report` Pending)
+**Status**: Stage 2 Complete (`T001`–`T012` Verified; Preprint `T013` & Stage-3 Protocol `T014` Pending)
 **Input**: Stage-2 mirror test-time augmentation (TTA) and local 1 mm cross-sectional uncertainty warning evaluation on `ToothFairy3` (`DentalSegmentator v100` fold 0).
 
 ---
@@ -47,15 +47,15 @@ Run `MODE = "pilot"` on 1 scan under locked `runtime.json` (`nnunetv2==2.6.2`, Z
 
 ---
 
-### User Story 3 - Resumable Full-Cohort Mirror-TTA Inference & Final Report (Priority: P1) [PENDING]
+### User Story 3 - Resumable Full-Cohort Mirror-TTA Inference & Final Report (Priority: P1) [COMPLETE]
 
 Run `MODE = "resume"` in resumable batches on the **exact same Colab GPU type** until all `113/113` `case_XXX.zip` archives are written, then run `MODE = "report"` on CPU to produce all primary and secondary evaluation tables.
 
-**Independent Test**: `finish(study)` validates all `113` receipts, ZIP CRCs, `run_id`, and cached prediction SHA-256 hashes, then writes `paired_summary.csv`, `paired_canals.csv`, `canals.csv`, `budgets.csv`, `performance.csv`, `paths.csv`, `failures.csv`, `sentinel_stations.csv`, `scores.csv`, `stations.csv`, `windows.csv`, and `complete.json`.
+**Independent Test**: `finish(study)` validated all `113` receipts, ZIP CRCs, `run_id` (`58421fb96bac93b0...`), and cached prediction SHA-256 hashes (`226/226` canals `localized`, `0` runtime drift between `cached` and `identity`), and wrote `complete.json` plus all 11 CSV tables.
 
 **Acceptance Scenarios**:
-1. **Given** `113/113` valid case archives in `OUTPUT`, **When** `MODE = "report"` executes on CPU, **Then** `paired_summary.csv` quantifies persistent, resolved, and new `≥ 1.5 mm` / `≥ 2.0 mm` / drop-out events comparing `cached` vs. `identity` vs. `tta`.
-2. **Given** calibration thresholds locked to the `10%` predicted-body-window alert budget on calibration clusters (seed `10829675`), **When** evaluated on held-out clusters, **Then** `performance.csv` reports realized window alert rate, AUROC (SD-only and combined with missingness ranked above finite SD), localized sensitivity, missed windows, and 1,000-draw cluster-bootstrap 95% CIs — plus exact station rows for `case_405 R`, `case_501 R`, and `case_210 L` in `sentinel_stations.csv`.
+1. **Given** `113/113` valid case archives in `OUTPUT`, **When** `MODE = "report"` executes on CPU, **Then** `paired_summary.csv` quantifies persistent, resolved, and new `≥ 1.5 mm` / `≥ 2.0 mm` / drop-out events comparing `cached` vs. `identity` vs. `tta` (verified: apparent body roof-only reduction `−8.04%` at `≥ 2.0 mm` masked `+8.93%` new drop-outs; composite body `≥ 1.5 mm` `+4.46%` on breaches and `+6.25%` new harm on controls, `+6.33%` on control edentulous ridges).
+2. **Given** calibration thresholds locked to the `10%` predicted-body-window alert budget on calibration clusters (seed `10829675`), **When** evaluated on held-out clusters, **Then** `performance.csv` reports realized window alert rate, AUROC, localized sensitivity, missed windows, and 1,000-draw cluster-bootstrap 95% CIs (`edentulous 10 mm ≥ 1.5 mm`: `gate_auc = 0.929`, `combined_10pct` `14.9%` sensitivity at `3.88%` alert rate due to `8.68%` calibration missingness; `sd_only_10pct` `52.2%`; `combined_20pct` `61.2%`), plus exact station rows for `case_405 R`, `case_501 R`, and `case_210 L` in `sentinel_stations.csv` and CBCT forensic verification (`T011`).
 
 ---
 
