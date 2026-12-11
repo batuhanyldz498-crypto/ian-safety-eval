@@ -70,6 +70,6 @@ All metrics run in **canonical RAS+ physical millimeter coordinates** using real
 2. **Stage 2 (Mirror-TTA & Local Disagreement — Complete, `113` scans / `226` canals):**
    - Evaluated `DentalSegmentator v100` (`fold_0`; [author confirms only fold 0 was trained](https://github.com/gaudot/SlicerDentalSegmentator/issues/35#issuecomment-4516492204)) across `113` matched `ToothFairy3` scans: mirror TTA converted roof errors into drop-outs (`+8.93%` body drop-out), degraded clean controls (`+6.33%` edentulous `≥ 1.5 mm`), achieved `gate_auc = 0.929` on held-out edentulous windows, yet missed `85.1%` at the pre-specified `combined_10pct` gate and produced `std = 0.000 mm` severe errors. See [STAGE2.md](STAGE2.md).
    - Require evidence of disjoint training cases for an independent second-model comparison. Defer custom training.
-3. **Stage 3 (Multi-Clinician Clinical Calibration & Paper):**
+3. **Stage 3 (Multi-Clinician Clinical Calibration & Paper — Protocol Ready):**
    - Collect multi-scanner clinical CBCT (`50–150` scans, `2+` scanners), keeping commercial weights strictly isolated from `CC BY-NC-SA 4.0` datasets.
-   - Collect blind **dual-clinician tracings from scratch** (NO AI pre-labels) on `20–30` scans to calibrate model worst-case error directly against inter-clinician disagreement.
+   - Collect blind **dual-clinician tracings from scratch** (NO AI pre-labels) on `20–30` external scans to calibrate model worst-case error directly against inter-clinician disagreement; see [STAGE3_PROTOCOL.md](STAGE3_PROTOCOL.md).
