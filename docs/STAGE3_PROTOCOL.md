@@ -6,9 +6,13 @@
 
 ## 1. Purpose & Clinical Question
 
-Stages 1A–1B and Stage 2 established that a widely used public segmentation model (`DentalSegmentator v100`) exhibits `≥ 1.5 mm` unsafe canal-roof underestimation in `5.80%` of mandibular bodies (`3.05%` of edentulous ridges, `6.57%` of mental exit zones), that mirror TTA converts weak predictions into complete drop-outs (`+8.93%`) while degrading clean controls (`+6.33%` edentulous `≥ 1.5 mm`), and that zero-disagreement (`SD = 0.000 mm`) severe misses still occur.
+Stages 1A–1B and Stage 2 measured how a public segmentation model (`DentalSegmentator v100`) disagrees with **one reference annotation per scan**.
+- **Stage 1B (ToothFairy3).** In `61/1,052` canals (`5.8%`) the predicted roof lay `≥ 1.5 mm` deeper than the reference somewhere in the mandibular body. `37` of these canals had a whole-canal HD95 `≤ 1.0 mm`.
+- **Stage 2 (error-enriched subset, exploratory).** Mirror TTA did not clear these differences: `1` of `71` affected canals resolved (roof `≥ 1.5 mm` or any drop-out station), and canals with drop-out stations rose (`11` new vs. `1` resolved). Some large differences occurred where all mirror views agreed (`SD = 0.000 mm`).
 
-Stage 3 answers the decisive clinical question: **How do worst-case automated roof errors, drop-outs, and material implant plan flips compare against normal inter-clinician disagreement when two specialists trace from scratch on unseen multi-scanner CBCTs?**
+None of these results says whether the model or the reference is right, or how large such differences are between two human experts.
+
+Stage 3 asks: **How do the model's worst-case roof differences, drop-outs and simulated plan flips compare with the differences between two specialists who trace the same unseen multi-scanner CBCTs from scratch?**
 
 ---
 
@@ -28,7 +32,7 @@ Stage 3 answers the decisive clinical question: **How do worst-case automated ro
 3. **Strict blinding:** Reader A and Reader B have zero access to each other's tracings or any model predictions/uncertainty maps during annotation.
 4. **Pre-study 2-scan anatomical alignment:** Before tracing the `20–30` study scans, both readers review `2` separate non-study CBCT scans together solely to agree on standardized anatomical stopping rules at:
    - the **mandibular foramen** posteriorly, and
-   - the **buccal mental-foramen cortical exit** vs. anterior **incisive branch** anteriorly (preventing the bifurcation ambiguity identified in Stage 1B/2 forensic audits).
+   - the **buccal mental-foramen cortical exit** vs. anterior **incisive branch** anteriorly (to avoid the bifurcation ambiguity seen in the author's Stage 1B/2 case reviews).
 
 ---
 
@@ -40,17 +44,17 @@ All masks are evaluated in canonical RAS+ physical millimeters using the exact `
    - Symmetric absolute superior-border discrepancy (`|Δz_roof|` mean, P90, max) across `body`, `edentulous`, and `mental10mm` zones.
    - Proportion of canals with `≥ 1.5 mm` and `≥ 2.0 mm` inter-reader roof discordance.
    - `canal_height_bias_mm` vs. `center_z_shift_mm` decomposition, local drop-out rate, and `8/10 mm + 2.0 mm` material plan-flip discordance.
-2. **Zero-shot AI vs. human reference:**
+2. **Model vs. human reference (scans unseen by the model):**
    - Evaluate `DentalSegmentator v100` (baseline no-TTA + frozen Stage-2 local warning cutoffs) and optional academic comparators (including `TotalSegmentator -ta teeth`, which is strictly academic-only and valid as a zero-shot comparator **only** on these external non-`ToothFairy3` scans) against each individual reader and against an adjudicated consensus reference (where a third/joint review resolves `≥ 1.5 mm` inter-reader discrepancies).
    - Report 95% confidence intervals via `1,000` scan-cluster bootstrap draws (keeping bilateral `R`/`L` sides together).
 
 ---
 
-## 5. Ethics, Privacy, & Commercial Firewall
+## 5. Ethics, Privacy, and Data Use
 
 - Local IRB/ethics approval (or documented exempt de-identified retrospective review) and complete DICOM-to-NIfTI header scrubbing prior to analysis.
 - Raw CBCT volumes, patient identifiers, and reader NIfTI masks remain strictly Bring-Your-Own-Data (BYOD) on private storage and are **never committed to Git**.
-- `ToothFairy3` (`CC BY-NC-SA 4.0`) and academic-only checkpoints (including `TotalSegmentator -ta teeth`) remain strictly isolated from any commercial weights or products.
+- This is non-commercial research. `ToothFairy3`-derived material (`CC BY-NC-SA 4.0`) and academic-only checkpoints (including `TotalSegmentator -ta teeth`) are used for this research only.
 
 ---
 

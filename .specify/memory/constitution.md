@@ -3,7 +3,7 @@
 ## Core Principles
 
 ### I. License & Commercial Firewall (NON-NEGOTIABLE)
-`ian-safety-eval` source code is MIT-licensed and strictly separated from non-commercial datasets and weights. `ToothFairy2` / `ToothFairy3` (`CC BY-NC-SA 4.0`) and `TotalSegmentator -ta teeth` (academic key, trained on `ToothFairy3`) MUST remain confined to the open academic research project and MUST NEVER be mixed into commercial Lumben weights or pipelines. Sibling repository `dental-wsp` (`v0.1.1`) MUST remain untouched.
+`ian-safety-eval` source code is MIT-licensed and strictly separated from non-commercial datasets and weights. `ToothFairy2` / `ToothFairy3` (`CC BY-NC-SA 4.0`) and `TotalSegmentator -ta teeth` (academic key, trained on `ToothFairy3`) MUST remain confined to the open academic research project and MUST NEVER be mixed into any commercial weights or pipelines. Unrelated sibling repositories MUST remain untouched.
 
 ### II. BYOD & Zero-Leakage Repository Hygiene (NON-NEGOTIABLE)
 Raw CBCT volumes, patient identifiers, model weights, raster images (`.png`, `.jpg`), `.private.json`, and uncleared Colab notebook outputs MUST NEVER be committed to Git (`tests/test_repo_hygiene.py` enforces this gate). All public outputs are anonymized aggregate CSVs or vector/diagnostic plots stored outside Git on private storage until explicitly scrubbed for publication.
@@ -19,7 +19,7 @@ Every code or notebook change MUST pass the full `pytest` suite (including `test
 
 ## Scope & Prioritization Constraints
 
-- **Current Phase:** Stage 2 (`codex/stage2-uncertainty`) — mirror-TTA evaluation on the frozen `113`-scan `ToothFairy3` cohort using `DentalSegmentator v100` (`fold_0`).
+- **Current Phase:** Stage 2 complete (mirror-TTA evaluation on the frozen `113`-scan `ToothFairy3` cohort, `DentalSegmentator v100` `fold_0`, merged into `main`); Stage 3 protocol drafted.
 - **Deferred Scope:** Custom model training (`DentVoxel` ↔ `ToothFairy3` loss ablations) is explicitly deferred until after Stage 2 and the methods preprint.
 - **Post-Stage-2 Priority:** Methods preprint covering Stage 1A/1B + Stage 2 findings (including high-agreement severe errors), followed by Stage 3 blinded dual-clinician tracings from scratch (no AI pre-labels) on `20–30` external scans.
 

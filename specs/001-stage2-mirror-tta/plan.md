@@ -1,5 +1,7 @@
 # Implementation Plan: Stage-2 Mirror-TTA & Local Canal Warning Study
 
+> **Historical planning record (v0.2.0 wording).** Superseded by the README and `docs/`; see the v0.2.1 release notes for corrections. "Unsafe"/"breach" here means disagreement with the reference annotation, and "edentulous" means auto-detected tooth-free body segments.
+
 **Branch**: `codex/stage2-uncertainty` | **Date**: 2026-12-09 | **Spec**: [spec.md](spec.md)
 
 ## Summary
@@ -20,7 +22,7 @@ Execute and finalize the within-model mirror test-time augmentation (TTA) study 
 
 ## Constitution Check
 
-- **License & Commercial Firewall:** PASS — TF3 and Stage-2 outputs live strictly under `MyDrive/CBCT_Data/research_stage2_mirror_v1`; MIT repo contains code/spec/tests only; `dental-wsp` untouched.
+- **License & data separation:** PASS — TF3 and Stage-2 outputs live strictly under `MyDrive/CBCT_Data/research_stage2_mirror_v1`; MIT repo contains code/spec/tests only; unrelated repositories untouched.
 - **Zero-Leakage Hygiene:** PASS — `tests/test_repo_hygiene.py` enforces zero CBCTs, weights, `.png`/`.jpg`, or uncleared notebook outputs in Git.
 - **Protocol Freeze:** PASS — `protocol.json`, `selection.csv`, and `runtime.json` locked on `case_074` pilot (`113` total cases, `8` mirror views, `0` changed no-TTA replay voxels).
 - **Verification Gate:** PASS — `34 passed` locally after latest Notebook 03 + builder changes.

@@ -1,54 +1,101 @@
-# `ian-safety-eval` — Local Clinical-Safety Evaluation for 3D Mandibular Canal (IAN) Tracing
+# `ian-safety-eval` — Millimetre-Level Local Evaluation of 3D Mandibular Canal (IAN) Segmentation
 
-> **Why this exists:** Whole-scan 3D Dice or mean centerline error can look strong (>80% Dice) while hiding a `1.5–2.0+ mm` local miss — or a complete canal drop-out — on the few cross-sectional slices directly beneath a planned posterior mandibular implant where a `2.0 mm` safety margin determines whether the treatment plan must change.
+> **Why this exists:** Whole-canal overlap scores such as 3D Dice and HD95 summarise a whole canal in one number. Implant length decisions depend on the canal roof at a few specific cross-sections. This toolkit measures, every `1 mm` along each canal, how far the predicted canal roof lies from the reference roof, where the prediction is missing, and whether the difference would change a simulated `8 / 10 mm` implant-length decision with a `2 mm` margin.
 
-**Research & Non-Clinical Disclaimer:** This package is an open-source **evaluation and auditing toolkit** for 3D mandibular canal / inferior alveolar nerve (IAN) segmentation research. It is **not** a cleared medical device and must not be used for clinical diagnosis or surgical planning. Raw CBCT scans, patient identifiers, and commercial weights are strictly Bring-Your-Own-Data (BYOD) and never stored in Git.
+**Research use only.** This is independent, non-commercial research and an evaluation toolkit. It is **not** a medical device; do not use it for diagnosis or treatment planning. Throughout this repository, "error", "miss" and "breach" mean **disagreement with the dataset's reference annotation**. No clinician has yet judged which side is right; that is the purpose of [Stage 3](docs/STAGE3_PROTOCOL.md). Raw CBCT scans, masks and model weights are bring-your-own and are never stored in Git.
 
-![Clinical-safety evaluation schematic for automated mandibular implant planning](docs/assets/cpr_safety_schematic.svg)
+*Built with AI coding assistants (the `.agents/` and `.specify/` folders hold their workflow files). Every number reported here was produced by the code in this repository on the cited public data.*
+
+![Schematic: how a local roof difference can change a simulated implant-length decision](docs/assets/cpr_safety_schematic.svg)
 
 ## Results at a Glance
 
-| Stage & Cohort | Global Metrics | Local Implant-Site Safety & Key Takeaway |
+Model: `DentalSegmentator v100` ([Dot et al. 2024](https://doi.org/10.1016/j.jdent.2024.105130); only fold 0 exists), run with `nnUNetv2_predict`, fold 0, **without test-time augmentation (TTA)** (`--disable_tta`), unless stated otherwise. No TTA is the default inference setting of the model's 3D Slicer extension. The extension's island-removal post-processing was not applied.
+
+| Cohort | Whole-canal scores | Local findings (vs. the reference annotation) |
 |---|---|---|
-| **Stage 1A · `DentVoxel`** (`100` scans / `200` canals, `DentalSegmentator v100` `fold_0`) | `94.29 ± 7.27%` Dice · `0.300 mm` median/P90 HD95 | **AI pre-labeling circularity** still hid `3.02%` (`6/199`) canals `≥ 2.0 mm` unsafe roof error (max `4.25 mm`), `1/200` total drop-out (`35.0 mm`), and up to `81.82%` worst-window plan flips. |
-| **Stage 1B · `ToothFairy3`** (`526` scans / `1,052` canals / `721` edentulous) | `83.11 ± 6.42%` Dice · `0.520 mm` median HD95 (P90 `0.900 mm`) | Sub-mm HD95 masked **`5.80%`** (`61/1,052`) body, **`3.05%`** (`22/721`) edentulous, and **`6.57%`** (`69/1,050`) mental-zone `≥ 1.5 mm` breaches; `4.02%` worst-window material plan flips. |
-| **Stage 2 · `ToothFairy3` Mirror-TTA** (`113` matched scans / `226` canals) | `0` `cached` vs. `identity` drift · `226/226` `localized` | Apparent `−8.04%` body `≥ 2.0 mm` roof fix masked **`+8.93%` new body drop-outs**; clean controls degraded (`+6.25%` body, `+6.33%` edentulous `≥ 1.5 mm`); `gate_auc = 0.929` vs. `14.9%` at `combined_10pct`, with `std = 0.000` silent misses. |
+| **Stage 1A · DentVoxel** (`100` scans / `200` canals). Its canal labels were initialised with DentalSegmentator and then corrected by dentists, so high agreement is expected. | Dice `94.29 ± 7.27%`; median HD95 `0.30 mm` | `6/199` canals had a predicted roof `≥ 2.0 mm` deeper than the reference (max `4.25 mm`); `1/200` canal was missing entirely. |
+| **Stage 1B · ToothFairy3** (`526` scans / `1,052` canals) | Dice `83.11 ± 6.42%`; median HD95 `0.52 mm` (P90 `0.90 mm`) | `61/1,052` canals (`5.8%`) had a predicted roof `≥ 1.5 mm` deeper than the reference somewhere in the mandibular body (`33` at `≥ 2.0 mm`; max `9.0 mm`). **`37` of these `61` had HD95 `≤ 1.0 mm`, and `22` also had Dice `≥ 80%`.** For context, `985/1,052` canals overall (`93.6%`) had HD95 `≤ 1.0 mm` and `79.8%` had Dice `≥ 80%`. HD95 `> 1.0 mm` flagged `24/61` of these canals vs. `43/991` of the rest, so HD95 helps but does not rule a local difference out. Tooth-free body segments: `22/721` (`3.1%`). Mental `10 mm` zone: `69/1,050` (`6.6%`, partly reference branch ambiguity; see Limitations). |
+| **Stage 2 · ToothFairy3, mirror TTA on an error-enriched subset** (`113` scans / `226` canals) | A fresh no-TTA replay reproduced Stage 1B exactly | **TTA did not rescue the selected errors.** On the composite endpoint (body roof `≥ 1.5 mm` or any drop-out station), `1` of `71` affected canals resolved, while `13` canals without an event gained one (`6` breach-side, `7` controls). On roof alone, `14` canals fell below `1.5 mm` (vs. `7` new). At least `13` of those `14` still had a station with no predicted canal, and canals with drop-out stations rose (`1` resolved vs. `11` new). View disagreement (roof SD across views, with missing views ranked highest) ranked held-out errors well (AUROC `0.93`, 95% CI `0.85–0.99`, from `11` positive canals), but the pre-specified `10%` alert rule caught `10/67` positive windows. Exploratory; see [STAGE2.md](docs/STAGE2.md). |
+
+Reproduce the Stage-1B cross-tabulation from your own `per_canal_metrics.csv` with `python scripts/global_vs_local_crosstab.py <csv>`.
 
 ---
 
-## Core Metrics (Physical Millimeters, Canonical RAS+)
+## Core Metrics (Physical Millimetres, Canonical RAS+)
 
-Every scan is canonicalized to RAS+ and evaluated in **true physical millimeters** using its real voxel spacing `(dz, dy, dx)` (no downsampled voxel metrics):
+Every scan is canonicalised to RAS+ and evaluated in physical millimetres using its real voxel spacing `(dz, dy, dx)`.
 
-1. **Arch-Aligned `1.0 mm` Cross-Sections (CPR):**
-   - Evaluates **right (`R`) and left (`L`) canals separately**, fitting a smooth 3D arc-length centerline from mandibular foramen (posterior) to mental foramen (anterior) sampled every `1.0 mm`.
-   - Builds implant-planning cross-sectional planes perpendicular to the horizontal arch tangent at every station `s`.
-2. **Explicit Canal Drop-Out Auditing (Never Silently Skipped):**
-   - Reports **Station Drop-Out Rate (%)** and **Max Contiguous Drop-Out Length (mm)** wherever the prediction misses the canal locally.
-3. **Signed Superior-Border (Roof) Error (`e_sup` in mm):**
-   - `e_sup(s) = z_roof_pred(s) − z_roof_gt(s)`:
-     - **`e_sup < 0` (Unsafe Inferior Underestimation):** Model predicts the canal *deeper* than reality → **nerve-injury risk** (`unsafe_err = max(0, −e_sup)`).
-     - **`e_sup > 0` (Conservative Superior Overestimation):** Model predicts the canal *higher* than reality → risks unnecessarily shortening or rejecting an implant.
-4. **Alveolar Crest-to-Canal Bone Height & Plan-Flip Simulation:**
-   - When a mandible bone mask is provided, computes residual bone height from canal roof to alveolar crest (`H_gt`, `H_pred`) and flags both raw **unsafe plan-threshold flips** and **clinically material plan flips** (plan flip with `≥ 1.0 mm` unsafe roof error or drop-out, under a `2.0 mm` nerve clearance margin at `8 mm` and `10 mm` implant thresholds).
-5. **Dual-Tier Local Implant-Site ROIs & Forensic Visualization (`ian_safety/viz.py`):**
-   - **Body vs. Ramus Stratification:** Separates horizontal implant-bearing mandibular body (`body_*`) from ascending ramus (`ramus_*`) and decomposes roof vs. floor error (`canal_height_bias_mm` vs. `center_z_shift_mm`).
-   - **Tier 1A — Edentulous Posterior Mandibular Gaps:** Automatically detects missing permanent posterior mandibular teeth (`FDI 34–37`, `44–47`) above the canal and evaluates the local implant-candidate zone.
-   - **Tier 1B — Mental Foramen / Anterior Loop Zone:** Anterior-most `10 mm` of each canal.
-   - **Tier 2 — Every-Scan `10 mm` Sliding Worst-Case Window:** Worst-window max unsafe roof error, material plan-flip rate, and worst-window drop-out rate across every scan, plus grayscale CBCT CPR failure montages and longitudinal safety ribbons.
-6. **Whole-Scan Reference Metrics (Side-by-Side):**
-   - Whole-scan 3D Dice, clDice (centerline topology), Mean Centerline Distance (mm), and 3D HD95 (mm) — enabling direct **Whole-Scan Dice vs. Worst-Case Local Unsafe Error (mm)** audits.
+1. **Arch-aligned `1.0 mm` cross-sections.** Right (`R`) and left (`L`) canals are evaluated separately. A smooth 3D centreline runs from the mandibular foramen (posterior) to the mental foramen (anterior), and a cross-sectional plane perpendicular to the horizontal arch tangent is sampled every `1.0 mm`.
+2. **Explicit drop-out.** A station is a drop-out when no predicted canal pixel lies within `±6 mm` horizontally of the reference canal on that plane. This includes a prediction shifted sideways out of the corridor. Reported as station drop-out rate (%) and maximum contiguous drop-out length (mm); missing predictions are never silently skipped.
+3. **Signed superior-border (roof) error.** `e_sup(s) = z_roof_pred(s) − z_roof_ref(s)`, where the roof is the 98th percentile height of canal voxels within `±6 mm` on the plane (`0.25 mm` sampling).
+   - `e_sup < 0`: the predicted roof is **deeper** than the reference. This is the direction that would overstate the available bone height. `unsafe_err = max(0, −e_sup)`.
+   - `e_sup > 0`: the predicted roof is higher than the reference (conservative).
+4. **Simulated plan flip.** With a mandible mask, the residual bone height from canal roof to the reference alveolar crest (`H_ref`, `H_pred`) is checked against `8 mm` and `10 mm` implant lengths plus a `2.0 mm` margin. A flip counts as *material* when it coincides with a `≥ 1.0 mm` unsafe roof error or a drop-out. No implant is planned; this is a threshold simulation.
+5. **Regions.**
+   - **Body vs. ramus:** the horizontal mandibular body (`|t_z| ≤ 0.60`) is separated from the ascending ramus. Roof vs. floor error is decomposed into `canal_height_bias_mm` and `center_z_shift_mm`.
+   - **Tooth-free body segments:** body stations with `≥ 4 mm` of reference bone above the canal and no reference tooth label above it, in runs `≥ 5 mm` long. Detected automatically from the reference labels. Implant, crown and bridge labels are not counted as teeth, and retromolar bone is included, so these are **not** validated edentulous implant sites.
+   - **Mental `10 mm` zone:** the anterior-most `10 mm` of each canal.
+   - **Worst `10 mm` window:** a sliding window over every canal reporting maximum unsafe roof error, drop-out and material plan flips. Includes grayscale CBCT cross-section montages for visual review.
+6. **Whole-canal reference metrics** side by side: 3D Dice, clDice, mean surface distance and 3D HD95.
 
 ---
 
-## Staged Benchmark Plan
+## Stages
 
-- **Stage 1A (DentVoxel Circularity & Human-Edit Audit — Complete, 100 Scans / 200 Canals):** Audited `DentalSegmentator v100` (Zenodo `10829675`, `nnU-Net v2`) on `DentVoxel` (`0.3 mm` isotropic) via [`notebooks/01_stage1_dentalsegmentator_dentvoxel_audit.ipynb`](notebooks/01_stage1_dentalsegmentator_dentvoxel_audit.ipynb). Whole-canal Dice (`94.29 ± 7.27%`, median & P90 HD95 = `0.300 mm` = 1 voxel) exceeded mandible Dice (`84.98–90.92%`). The [dataset authors](https://www.nature.com/articles/s41597-026-08868-8) document DentalSegmentator pre-labeling. Despite this shared provenance, `ian-safety-eval` caught `1/200` total drop-out (`35.0 mm` max contiguous drop-out, `6.00%` `≥ 2.0 mm`), `3.02%` (`6/199`) canals with `≥ 2.0 mm` unsafe roof error (max `4.25 mm`), and up to `45.45–81.82%` worst-10mm-window plan flips (e.g., `case_042 R` at `89.23%` Dice with `2.00 mm` unsafe roof error).
-- **Stage 1B (Cross-dataset Audit — Complete, 526 Scans / 1,052 Canals):** Audited `DentalSegmentator v100` on `ToothFairy3` via [`notebooks/02_stage1b_dentalsegmentator_toothfairy_audit.ipynb`](notebooks/02_stage1b_dentalsegmentator_toothfairy_audit.ipynb) (`ian-safety audit-toothfairy` + `ian_safety/viz.py`). Despite `83.11 ± 6.42%` Dice and `0.520 mm` median HD95 (P90 `0.900 mm`), **`5.80%`** (`61/1,052`) of mandibular-body canals breached `≥ 1.5 mm` unsafe roof error (`2.00%` `≥ 2.0 mm`, max `9.00 mm`), **`3.05%`** (`22/721`) of edentulous implant canals breached `≥ 1.5 mm` (max `6.00 mm`), **`6.57%`** (`69/1,050`) breached `≥ 1.5 mm` in the mental exit zone, and clinically material (`≥ 1.0 mm` / drop-out) plan flips averaged `1.22%` (edentulous) to `4.02%` (worst 10 mm window, P90 `9.09%`, max `100%`). Body roof/floor decomposition (`-0.219 mm` height bias vs. `-0.029 mm` midpoint Z-shift) and CBCT cross-section overlays separated systematic lumen thinning from real tracking failures (`case_405 R`, `case_501 R`, `case_210 L`).
-- **Stage 2 (Mirror-TTA & Local Uncertainty Audit — Complete, 113 Scans / 226 Canals):** Evaluated stock 8-view mirror TTA of `DentalSegmentator v100` (`fold_0`; [only fold 0 was trained](https://github.com/gaudot/SlicerDentalSegmentator/issues/35#issuecomment-4516492204)) on `113` frozen `ToothFairy3` scans ([Notebook 03](notebooks/03_stage2_toothfairy3_mirror_tta.ipynb), [STAGE2.md](docs/STAGE2.md)). Mirror TTA **did not rescue** severe canal errors (`0` drift between `cached` and `identity` replay): apparent roof-only reductions (`−8.04%` body `≥ 2.0 mm`) masked a **`+8.93%` rise in body drop-outs** (composite body `≥ 1.5 mm` `+4.46%`) and **statistically significant degradation of clean matched controls** (`+6.25%` body, `+6.33%` edentulous `≥ 1.5 mm`; worst-window material plan flips `0.325% → 0.812%`). Inter-view disagreement strongly ranked held-out edentulous errors (`gate_auc = 0.929`, `0.949` within `HD95 ≤ 1.0 mm`), yet pre-specified `combined_10pct` caught only `14.9%` (`52.2%` `sd_only_10pct`, `61.2%` `combined_20pct`), mental-zone discrimination fell (`gate_auc = 0.658`), and CBCT forensic checks confirmed zero-SD silent edentulous misses (`case_107 R` `−2.40 mm`), TTA mental-exit washouts (`case_417 R`, `case_150 R`), and trabecular drop-outs (`case_501 R`).
-- **Stage 3 (Multi-Clinician Clinical Calibration — Protocol Ready):** Evaluate against blinded **dual-clinician tracings from scratch** (zero AI pre-labels) on `20–30` external multi-scanner CBCT scans (`≥ 2` scanners) to benchmark worst-case model error directly against inter-clinician variability. See the [Stage-3 clinical calibration protocol](docs/STAGE3_PROTOCOL.md).
+- **Stage 1A — DentVoxel (complete, `100` scans / `200` canals).**
+  - Notebook: [`notebooks/01_stage1_dentalsegmentator_dentvoxel_audit.ipynb`](notebooks/01_stage1_dentalsegmentator_dentvoxel_audit.ipynb).
+  - Because the [DentVoxel authors](https://doi.org/10.1038/s41597-026-08868-8) initialised canal labels with DentalSegmentator, this stage measures agreement with model-initialised, human-corrected labels. It is not an independent test.
+  - Canal Dice (`94.29%`) exceeded mandible Dice (`84.98–90.92%`), as expected for labels that started from the model.
+- **Stage 1B — ToothFairy3 (complete, `526` scans / `1,052` canals).**
+  - Notebook: [`notebooks/02_stage1b_dentalsegmentator_toothfairy_audit.ipynb`](notebooks/02_stage1b_dentalsegmentator_toothfairy_audit.ipynb).
+  - DentalSegmentator was trained on `470` CT/CBCT scans whose sources are not listed publicly. We know of no overlap with ToothFairy3, but this has not been confirmed with the model authors.
+  - Findings are in the table above and in [docs/BLUEPRINT.md](docs/BLUEPRINT.md).
+- **Stage 2 — mirror TTA and view disagreement (complete, `113` scans / `226` canals).**
+  - Scans with a body roof error `≥ 1.5 mm` were paired with control scans without one.
+  - Stock nnU-Net 8-view mirror TTA was compared with the no-TTA baseline, and view disagreement was tested as a local warning signal with a calibration/evaluation split.
+  - Details, counts and confidence intervals: [docs/STAGE2.md](docs/STAGE2.md).
+- **Stage 3 — blinded dual-clinician reference (protocol ready).** Two clinicians trace `20–30` external multi-scanner scans from scratch, without AI pre-labels, to compare model–reference differences with reader–reader differences. See the [Stage-3 protocol](docs/STAGE3_PROTOCOL.md). Clinical collaborators are welcome.
 
-> **Dataset Licensing Notice:** Public datasets are BYOD. Note that `ToothFairy2` and `ToothFairy3` are licensed under **CC BY-NC-SA 4.0 (Non-Commercial)** and must be used strictly for non-commercial academic research.
+---
+
+## Limitations (read before citing)
+
+- **Reference standard.** Each scan has one reference label set and there is no inter-reader baseline yet. In a multi-grader study, expert pairs differed by a median `0.48–0.70 mm` mean curve distance ([Järnstedt et al. 2022](https://doi.org/10.1038/s41598-022-20605-w)). A worst-station difference `≥ 1.5 mm` between two human readers may not be rare. Stage 3 measures this.
+- **Worst-station metric.** Canal-level counts use the maximum over all body stations of a canal (median `37` body stations). Roof heights are sampled at `0.25 mm`, and a sideways-shifted prediction counts as a drop-out.
+- **Tooth-free segments** are auto-detected from reference labels (median `18 mm` per canal) and are not validated implant sites.
+- **Mental zone.** The reference sometimes follows the incisive branch rather than the mental-foramen exit (for example `case_210 L`), so mental-zone counts mix model error with branch ambiguity.
+- **Stage 2 is exploratory.**
+  - Breach scans were selected *for* errors and controls for having none. Selection favours "resolved" counts among affected breach canals, which makes the observed `1/71` conservative. Control counts can only rise from zero.
+  - The `6` new breach-side events came from `41` event-free canals (mostly contralateral sides) that were not selected for being clean.
+  - The composite endpoint is strict: before TTA, `48` of the `71` affected canals already had at least one drop-out station.
+  - A net TTA effect needs an unselected sample.
+  - Intervals are cluster-bootstrap percentiles without correction across the 36 reported strata.
+  - The uncertainty results rest on `11` positive canals.
+- **One checkpoint, one dataset family.** The results say nothing about other models or about TTA in general.
+- **Visual review** of CBCT cross-sections was done by the author, not by a clinician.
+
+## Prior Work
+
+Local and clinically oriented evaluation of mandibular canal segmentation is not new:
+- Jaskari et al. 2020 ([doi](https://doi.org/10.1038/s41598-020-62321-3)) and Järnstedt et al. 2022 and 2023 ([doi](https://doi.org/10.1038/s41598-022-20605-w), [doi](https://doi.org/10.1038/s41598-023-40516-8)) report curve-distance and multi-grader analyses.
+- The ToothFairy challenges ([Bolelli et al. 2025](https://doi.org/10.1109/TMI.2024.3523096); [ToothFairy2, 2026](https://doi.org/10.1016/j.media.2026.104095)) benchmark canal segmentation at scale.
+
+This repository contributes an open, tested implementation of signed roof error, explicit drop-out, regional stratification and plan-flip simulation, plus first numbers on two public datasets.
+
+## Data, Licences and Required Citations
+
+| Asset | Licence | Cite |
+|---|---|---|
+| This toolkit (code) | MIT | [CITATION.cff](CITATION.cff) |
+| [ToothFairy3](https://ditto.ing.unimore.it/toothfairy3/) | CC BY-NC-SA 4.0, non-commercial | As required by the dataset terms: Lumetti et al., *ToothFairy3: Scaling CBCT Maxillofacial Segmentation to 77 Classes with U-Mamba2*, MICCAI 2026; Bolelli et al., *Segmenting Maxillofacial Structures in CBCT Volumes*, CVPR 2025 ([doi](https://doi.org/10.1109/CVPR52734.2025.00494)); Lumetti et al., *Enhancing Patch-Based Learning for the Segmentation of the Mandibular Canal*, IEEE Access 2024 ([doi](https://doi.org/10.1109/ACCESS.2024.3408629)) |
+| [DentVoxel](https://doi.org/10.6084/m9.figshare.31239889) | CC BY 4.0 | Zhou et al., *A dental cone-beam computed tomography dataset with instance-level annotations of 38 anatomical structures*, Scientific Data 2026 ([doi](https://doi.org/10.1038/s41597-026-08868-8)) |
+| DentalSegmentator v100 weights | CC BY 4.0 ([Zenodo](https://doi.org/10.5281/zenodo.10829675)) | Dot et al., *DentalSegmentator: Robust open source deep learning-based CT and CBCT image segmentation*, J Dent 2024 ([doi](https://doi.org/10.1016/j.jdent.2024.105130)) |
+| nnU-Net v2 | Apache-2.0 | Isensee et al., Nature Methods 2021 ([doi](https://doi.org/10.1038/s41592-020-01008-z)) |
+
+- **ToothFairy3-derived values.** MIT covers the code and the documentation text. Numbers and case-level examples derived from ToothFairy3 are provided for non-commercial research only, in keeping with the dataset's CC BY-NC-SA 4.0 licence.
+- **Raw outputs** stay private.
+- **BibTeX** for every reference: [docs/REFERENCES.bib](docs/REFERENCES.bib).
 
 ---
 
@@ -58,25 +105,28 @@ Every scan is canonicalized to RAS+ and evaluated in **true physical millimeters
 pip install -e ".[toothfairy,dev]"
 pytest -v
 
-# Audit predicted NIfTI masks against DentVoxel ground truth
+# Audit predicted NIfTI masks against DentVoxel reference labels
 ian-safety audit-dentvoxel \
   --dentvoxel-dir data/DentVoxel.zip \
   --pred-dir predictions/dentalsegmentator_v100 \
   --pred-canal-labels 5 \
   --out-dir runs/stage1a_dentvoxel
 
-# Audit predicted masks against ToothFairy2 (.mha) or ToothFairy3 (.nii.gz) ground truth
+# Audit predicted masks against ToothFairy2 (.mha) or ToothFairy3 (.nii.gz) reference labels
 ian-safety audit-toothfairy \
   --toothfairy-dir data/ToothFairy3.zip \
   --pred-dir predictions/dentalsegmentator_v100_tf3 \
   --pred-canal-labels 5 \
   --out-dir runs/stage1b_toothfairy3
+
+# Whole-canal scores vs. local roof disagreement
+python scripts/global_vs_local_crosstab.py runs/stage1b_toothfairy3/per_canal_metrics.csv
 ```
 
 ---
 
-## Automated Implant Planning Scope & Bring-Your-Own-Model
+## Scope and Bring-Your-Own-Model
 
-- **Model-agnostic evaluation:** Any 3D volumetric segmentation model that exports NIfTI or MetaImage masks (`nnU-Net`, `SwinUNETR`, `MedNeXt`, `Vista3D`, `MedSAM 2`, or in-house research checkpoints) can be audited directly via `ian-safety` CLI or Python APIs in canonical RAS+ physical millimeters.
-- **Clinical boundary:** This toolkit specifically audits **posterior mandibular vertical nerve safety** — superior-border (`e_sup`) roof underestimation, explicit canal drop-outs, edentulous alveolar crest-to-canal height, `8/10 mm + 2 mm` plan-threshold flips, mental `10 mm` exit zone misses, and local cross-sectional uncertainty gating. Full automated surgical implant planning additionally requires bucco-lingual ridge width, lingual undercut clearance, adjacent tooth-root clearance, prosthetic axis alignment, and maxillary sinus/nasal landmarks.
-- **Further reading & citation:** See [docs/BLUEPRINT.md](docs/BLUEPRINT.md), [docs/STAGE2.md](docs/STAGE2.md), and [CITATION.cff](CITATION.cff).
+- **Model-agnostic.** Any 3D segmentation model that exports NIfTI or MetaImage masks can be audited through the `ian-safety` CLI or Python API, for example nnU-Net, SwinUNETR, MedNeXt, Vista3D, MedSAM 2 or in-house checkpoints.
+- **Scope.** The toolkit covers vertical canal position in the posterior mandible: roof error, drop-out, crest-to-canal height, simulated `8/10 mm + 2 mm` thresholds, the mental `10 mm` zone and local view disagreement. Real implant planning also needs ridge width, lingual undercuts, root proximity, prosthetic axis and other landmarks.
+- **Further reading.** [docs/BLUEPRINT.md](docs/BLUEPRINT.md), [docs/STAGE2.md](docs/STAGE2.md), [docs/STAGE3_PROTOCOL.md](docs/STAGE3_PROTOCOL.md) and [CITATION.cff](CITATION.cff).

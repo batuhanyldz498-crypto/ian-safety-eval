@@ -1,0 +1,144 @@
+% References for ian-safety-eval. Metadata checked against Crossref, DataCite, Zenodo and the
+% ToothFairy3 dataset page on 2026-12-12. The ToothFairy3 dataset terms require citing the three
+% papers marked [TF3-required].
+
+% ---- Model and framework ----
+@article{dot2024dentalsegmentator,
+  author  = {Dot, Gauthier and Chaurasia, Akhilanand and Dubois, Guillaume and Savoldelli, Charles and Haghighat, Sara and Azimian, Sarina and Taramsari, Ali Rahbar and Sivaramakrishnan, Gowri and Issa, Julien and Dubey, Abhishek and Schouman, Thomas and Gajny, Laurent},
+  title   = {{DentalSegmentator}: Robust open source deep learning-based {CT} and {CBCT} image segmentation},
+  journal = {Journal of Dentistry},
+  volume  = {147},
+  pages   = {105130},
+  year    = {2024},
+  doi     = {10.1016/j.jdent.2024.105130}
+}
+
+@misc{dot2024dsweights,
+  author    = {Dot, Gauthier},
+  title     = {{DentalSegmentator} {nnU-Net} pretrained model for {CBCT} image segmentation},
+  year      = {2024},
+  publisher = {Zenodo},
+  version   = {v1},
+  note      = {CC BY 4.0},
+  doi       = {10.5281/zenodo.10829675}
+}
+
+@article{isensee2021nnunet,
+  author  = {Isensee, Fabian and Jaeger, Paul F. and Kohl, Simon A. A. and Petersen, Jens and Maier-Hein, Klaus H.},
+  title   = {{nnU-Net}: a self-configuring method for deep learning-based biomedical image segmentation},
+  journal = {Nature Methods},
+  volume  = {18},
+  number  = {2},
+  pages   = {203--211},
+  year    = {2021},
+  doi     = {10.1038/s41592-020-01008-z}
+}
+
+% ---- Datasets ----
+% [TF3-required]
+@inproceedings{lumetti2026toothfairy3,
+  author    = {Lumetti, Luca and Tan, Zhi Qin and Borghi, Lorenzo and Addison, Owen and Li, Yunpeng and Rosati, Gabriele and van Nistelrooij, Niels and Vinayahalingam, Shankeeth and Grana, Costantino and Bolelli, Federico},
+  title     = {{ToothFairy3}: Scaling {CBCT} Maxillofacial Segmentation to 77 Classes with {U-Mamba2}},
+  booktitle = {Medical Image Computing and Computer Assisted Intervention -- MICCAI 2026},
+  year      = {2026}
+}
+
+% [TF3-required]
+@inproceedings{bolelli2025cvpr,
+  author    = {Bolelli, Federico and Marchesini, Kevin and van Nistelrooij, Niels and Lumetti, Luca and Pipoli, Vittorio and Ficarra, Elisa and Vinayahalingam, Shankeeth and Grana, Costantino},
+  title     = {Segmenting Maxillofacial Structures in {CBCT} Volumes},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {5238--5248},
+  year      = {2025},
+  doi       = {10.1109/CVPR52734.2025.00494}
+}
+
+% [TF3-required]
+@article{lumetti2024patch,
+  author  = {Lumetti, Luca and Pipoli, Vittorio and Bolelli, Federico and Ficarra, Elisa and Grana, Costantino},
+  title   = {Enhancing Patch-Based Learning for the Segmentation of the Mandibular Canal},
+  journal = {IEEE Access},
+  volume  = {12},
+  pages   = {79014--79024},
+  year    = {2024},
+  doi     = {10.1109/ACCESS.2024.3408629}
+}
+
+@article{zhou2026dentvoxel,
+  author  = {Zhou, You and Xu, Yan and Khalil, Basel and Tarce, Mihai},
+  title   = {A dental cone-beam computed tomography dataset with instance-level annotations of 38 anatomical structures},
+  journal = {Scientific Data},
+  year    = {2026},
+  doi     = {10.1038/s41597-026-08868-8}
+}
+
+@misc{zhou2026dentvoxeldata,
+  author    = {Zhou, You and Xu, Yan and Tarce, Mihai-Adrian},
+  title     = {{DentVoxel}: a fully annotated dental {CBCT} dataset with 38 instance anatomical structures},
+  year      = {2026},
+  publisher = {Figshare},
+  note      = {CC BY 4.0},
+  doi       = {10.6084/m9.figshare.31239889}
+}
+
+% ---- Prior work on mandibular canal evaluation ----
+@article{jaskari2020deep,
+  author  = {Jaskari, Joel and Sahlsten, Jaakko and J{\"a}rnstedt, Jorma and Mehtonen, Helena and Karhu, Kalle and Sundqvist, Osku and Hietanen, Ari and Varjonen, Vesa and Mattila, Vesa and Kaski, Kimmo},
+  title   = {Deep Learning Method for Mandibular Canal Segmentation in Dental Cone Beam Computed Tomography Volumes},
+  journal = {Scientific Reports},
+  volume  = {10},
+  pages   = {5842},
+  year    = {2020},
+  doi     = {10.1038/s41598-020-62321-3}
+}
+
+@article{jarnstedt2022comparison,
+  author  = {J{\"a}rnstedt, Jorma and Sahlsten, Jaakko and Jaskari, Joel and Kaski, Kimmo and Mehtonen, Helena and Lin, Ziyuan and Hietanen, Ari and Sundqvist, Osku and Varjonen, Vesa and Mattila, Vesa and Prapayasotok, Sangsom and Nalampang, Sakarat},
+  title   = {Comparison of deep learning segmentation and multigrader-annotated mandibular canals of multicenter {CBCT} scans},
+  journal = {Scientific Reports},
+  volume  = {12},
+  pages   = {18598},
+  year    = {2022},
+  doi     = {10.1038/s41598-022-20605-w}
+}
+
+@article{jarnstedt2023reproducibility,
+  author  = {J{\"a}rnstedt, Jorma and Sahlsten, Jaakko and Jaskari, Joel and Kaski, Kimmo and Mehtonen, Helena and Hietanen, Ari and Sundqvist, Osku and Varjonen, Vesa and Mattila, Vesa and Prapayasatok, Sangsom and Nalampang, Sakarat},
+  title   = {Reproducibility analysis of automated deep learning based localisation of mandibular canals on a temporal {CBCT} dataset},
+  journal = {Scientific Reports},
+  volume  = {13},
+  pages   = {14159},
+  year    = {2023},
+  doi     = {10.1038/s41598-023-40516-8}
+}
+
+@article{cipriano2022deep,
+  author  = {Cipriano, Marco and Allegretti, Stefano and Bolelli, Federico and Di Bartolomeo, Mattia and Pollastri, Federico and Pellacani, Arrigo and Minafra, Paolo and Anesi, Alexandre and Grana, Costantino},
+  title   = {Deep Segmentation of the Mandibular Canal: A New {3D} Annotated Dataset of {CBCT} Volumes},
+  journal = {IEEE Access},
+  volume  = {10},
+  pages   = {11500--11510},
+  year    = {2022},
+  doi     = {10.1109/ACCESS.2022.3144840}
+}
+
+@article{bolelli2025toothfairy,
+  author  = {Bolelli, Federico and Lumetti, Luca and Vinayahalingam, Shankeeth and others},
+  title   = {Segmenting the Inferior Alveolar Canal in {CBCT} Volumes: The {ToothFairy} Challenge},
+  journal = {IEEE Transactions on Medical Imaging},
+  volume  = {44},
+  number  = {4},
+  pages   = {1890--1906},
+  year    = {2025},
+  doi     = {10.1109/TMI.2024.3523096}
+}
+
+@article{bolelli2026toothfairy2,
+  author  = {Bolelli, Federico and Lumetti, Luca and van Nistelrooij, Niels and Vinayahalingam, Shankeeth and others},
+  title   = {Multi-structure segmentation in {CBCT} volumes: The {ToothFairy2} challenge},
+  journal = {Medical Image Analysis},
+  volume  = {112},
+  pages   = {104095},
+  year    = {2026},
+  doi     = {10.1016/j.media.2026.104095}
+}

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ian-safety-eval"
-version = "0.1.0"
+version = "0.2.1"
 description = "Clinical-safety evaluation toolkit and cross-scanner CBCT benchmark for mandibular canal (IAN) tracing using 1 mm arch-aligned cross-sections, signed superior-border error, and local drop-out auditing."
 readme = "README.md"
 license = { file = "LICENSE" }

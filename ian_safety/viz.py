@@ -1,4 +1,4 @@
-"""Publication-grade CBCT cross-sectional failure montage, safety ribbons, and forensic plots."""
+"""CBCT cross-sectional montages, per-station ribbons and case-review plots."""
 
 from __future__ import annotations
 
@@ -335,7 +335,7 @@ def plot_canal_safety_ribbon(
 def plot_forensic_diagnostics_svg(
     side_rows: Sequence[Dict[str, Any]],
     out_svg: Path,
-    title: str = "Forensic Diagnostics: HD95 Blind Spot & Lumen-Thinning vs. Spatial Displacement",
+    title: str = "Case Review: Whole-Canal HD95 vs. Local Roof Difference and Drop-Out",
 ) -> Path:
     """Plot cohort HD95 blind-spot scatter and body lumen-thickness vs. vertical midpoint shift scatter."""
     import matplotlib

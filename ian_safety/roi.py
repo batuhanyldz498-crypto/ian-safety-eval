@@ -26,9 +26,10 @@ def detect_edentulous_station_mask(
     min_bone_height_mm: float = 4.0,
     step_mm: float = 1.0,
 ) -> tuple[np.ndarray, List[EdentulousZone]]:
-    """Identify mandibular-body stations that represent edentulous implant-candidate ridges.
+    """Identify tooth-free mandibular-body stations (named "edentulous" in outputs).
 
-    A station is edentulous-candidate if:
+    These are auto-detected from reference labels, include retromolar bone and are not
+    validated implant sites. A station is tooth-free if:
     1. It lies in the mandibular body (`is_body == True`),
     2. Intact alveolar mandible bone exists above the GT canal (`gt_crest_height_mm >= min_bone_height_mm`),
     3. No lower tooth root/crown occupies the superior corridor above the canal (`has_overlying_tooth == False`),

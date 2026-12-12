@@ -1,5 +1,7 @@
 # Feature Specification: Stage-2 Mirror-TTA & Local Canal Warning Study
 
+> **Historical planning record (v0.2.0 wording).** Superseded by the README and `docs/`; see the v0.2.1 release notes for corrections. "Unsafe"/"breach" here means disagreement with the reference annotation, and "edentulous" means auto-detected tooth-free body segments.
+
 **Feature Branch**: `codex/stage2-uncertainty`
 **Created**: 2026-12-09
 **Status**: Stage 2 Complete (`T001`–`T012` Verified; Preprint `T013` & Stage-3 Protocol `T014` Pending)
@@ -10,11 +12,11 @@
 ## Background & Prior Verified Baselines
 
 1. **Stage 1A (`DentVoxel`, 100 scans / 200 canals, `DentalSegmentator v100` `fold_0 --disable_tta`):**
-   - Demonstrated AI pre-labeling circularity: whole-canal 3D Dice `94.29 ± 7.27%` (median & P90 HD95 = `0.300 mm` = 1 voxel) exceeded solid mandible Dice (`84.98–90.92%`).
+   - Labels initialised with the same model (agreement, not an independent test): whole-canal 3D Dice `94.29 ± 7.27%` (median & P90 HD95 = `0.300 mm` = 1 voxel) exceeded solid mandible Dice (`84.98–90.92%`).
    - Still surfaced `1/200` total drop-out (`35.0 mm`), `3.02%` (`6/199`) canals with `≥ 2.0 mm` unsafe roof error (max `4.25 mm`), and up to `81.82%` worst-10mm-window plan flips.
 2. **Stage 1B (`ToothFairy3`, 526 scans / 1,052 canals / 721 edentulous canals, `TF3F` + `TF3P` + `TF3S`):**
-   - Confirmed circularity-free external audit: whole-canal Dice `83.11 ± 6.42%`, median HD95 `0.520 mm` (P90 `0.900 mm`).
-   - Surfaced **`61/1,052` (`5.80%`)** mandibular-body canals breaching `≥ 1.5 mm` unsafe roof error (`2.00%` `≥ 2.0 mm`, max `9.00 mm`), **`22/721` (`3.05%`)** edentulous implant canals breaching `≥ 1.5 mm` (max `6.00 mm`), **`69/1,050` (`6.57%`)** mental-zone breaches `≥ 1.5 mm`, and **`1.22%` edentulous / `4.02%` worst-window** clinically material (`≥ 1.0 mm` or drop-out) plan flips.
+   - Cross-dataset audit (no known training overlap; not confirmed with the model authors): whole-canal Dice `83.11 ± 6.42%`, median HD95 `0.520 mm` (P90 `0.900 mm`).
+   - Surfaced **`61/1,052` (`5.80%`)** mandibular-body canals breaching `≥ 1.5 mm` roof difference (`33/1,052` = `3.14%` `≥ 2.0 mm`, max `9.00 mm`), **`22/721` (`3.05%`)** canals with tooth-free body segments breaching `≥ 1.5 mm` (max `6.00 mm`), **`69/1,050` (`6.57%`)** mental-zone breaches `≥ 1.5 mm`, and **`1.22%` edentulous / `4.02%` worst-window** clinically material (`≥ 1.0 mm` or drop-out) plan flips.
    - Visually verified on grayscale CBCT cross-sections (`ian_safety/viz.py`): `case_405 R` (`-6.00 mm` edentulous breach), `case_501 R` (mid-body drop-out at `s=58 mm`), and `case_210 L` (`-6.13 mm` incisive branch vs. superior mental-foramen exit).
 3. **Why Fold-0 Mirror TTA:**
    - `DentalSegmentator v100` (Zenodo `10829675`) released only `fold_0`; the author confirmed only one fold was trained. Stage 2 evaluates whether standard 8-view mirror TTA resolves local errors and whether inter-view roof disagreement at 1 mm stations flags remaining failures.
@@ -61,7 +63,7 @@ Run `MODE = "resume"` in resumable batches on the **exact same Colab GPU type** 
 
 ### User Story 4 - Post-Stage-2 Publication & Stage-3 Clinical Path (Priority: P2) [PENDING]
 
-Synthesize Stage 1A/1B + Stage 2 findings into a methods preprint (including any severe errors where all mirror views agree) and plan Stage-3 validation while keeping TF3 isolated from Lumben and `dental-wsp` untouched.
+Synthesize Stage 1A/1B + Stage 2 findings into a methods preprint (including any severe errors where all mirror views agree) and plan Stage-3 validation while keeping TF3 isolated from any commercial work and unrelated repositories untouched.
 
 **Explicit Scope Exclusions & Constraints**:
 - **Custom training is deferred** beyond Stage 2 and the methods preprint.
